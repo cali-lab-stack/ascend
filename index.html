@@ -409,7 +409,7 @@ const SKILLS = [
   {id:'windborne',  path:'AGI', req:{AGI:80}, cap:true, name:'Windborne', desc:'15k+ steps, or reach the soft cap on 2 cardio exercises → all soft caps doubled for the rest of the day'},
   // VIT — Path of Vitality (nutrition, fasting, staying clean)
   {id:'cleanfuel',  path:'VIT', req:{VIT:15}, name:'Clean Fuel',     desc:'Clean-day bonus 15 → 25 XP'},
-  {id:'shield',     path:'VIT', req:{VIT:25}, name:'Penalty Shield', desc:'Cancels one nutrition or vice penalty per week'},
+  {id:'shield',     path:'VIT', req:{VIT:25}, name:'Penalty Shield', desc:'Cancels one nutrition or vice penalty per week (resets Monday)'},
   {id:'hollow',     path:'VIT', req:{VIT:40}, name:'Hollow Discipline', desc:'Fasting XP +25%'},
   {id:'resilience', path:'VIT', req:{VIT:60}, name:'Resilience',     desc:'Missed Daily Quest penalties halved. Second Life: once a month, a missed quest does not break your streak'},
   {id:'fortified',  path:'VIT', req:{VIT:80}, cap:true, name:'Fortified', desc:'End a 16h+ fast with no nutrition or vice penalties that day → all of tomorrow you are immune to debuffs (except the Penalty Quest debuff)'},
@@ -421,7 +421,7 @@ const SKILLS = [
   {id:'enlightened',path:'INT', req:{INT:80}, cap:true, name:'Enlightened', desc:'90+ min of reading and study in a day → +1 stat point, and stat growth from today\'s activities is doubled'},
   // SEN — Path of Stillness (sleep, meditation, pets, calm)
   {id:'restful',    path:'SEN', req:{SEN:15}, name:'Restful',    desc:'7–9h sleep earns +10 XP'},
-  {id:'deeprest',   path:'SEN', req:{SEN:25}, name:'Deep Rest',  desc:'One rest day per week: declare it, or let it cover a missed quest automatically'},
+  {id:'deeprest',   path:'SEN', req:{SEN:25}, name:'Deep Rest',  desc:'One rest day per week (resets Monday): declare it, or let it cover a missed quest automatically'},
   {id:'calmmind',   path:'SEN', req:{SEN:40}, name:'Calm Mind',  desc:'Zen needs 10 min instead of 20, and Good Company boosts all XP'},
   {id:'deepsleep',  path:'SEN', req:{SEN:60}, name:'Deep Sleep', desc:'Well-Rested boosted from +10% to +20%'},
   {id:'transcendent',path:'SEN',req:{SEN:80}, cap:true, name:'Transcendent', desc:'7–9h sleep plus 20+ min meditation or 30+ min with pets → Dream XP at midnight (20% of the day\'s earned XP), and today\'s debuffs don\'t carry into tomorrow'},
@@ -635,8 +635,47 @@ function normalize(o){
 }
 let state;
 function load(){
-  try { const raw = localStorage.getItem(KEY); state = raw ? normalize(JSON.parse(raw)) : fresh(); }
-  catch(e){ state = fresh(); }
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); state = raw ? normalize(JSON.parse(raw)) : fresh(); }
+  catch(e){   // couldn't read saved data: keep it in a rescue slot instead of losing it to a new player
+    state = fresh();
+    if(raw){ try { if(localStorage.getItem(KEY+'-rescue')!==raw) localStorage.setItem(KEY+'-rescue', raw); } catch(_){} rescueFlag = true; }
+  }
+}
+let rescueFlag = false;
+const rescueRaw = () => { try { return localStorage.getItem(KEY+'-rescue'); } catch(e){ return null; } };
+/* ---------- backups ---------- */
+const BACKUP_EVERY = 7;   // days between backup-file reminders
+function backupName(){ return `ascend-backup-${dayKey()}.json`; }
+async function saveBackupFile(){
+  const txt = JSON.stringify(state), name = backupName();
+  try {
+    const file = new File([txt], name, {type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:'Ascend backup'});
+    } else {
+      const url = URL.createObjectURL(file), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    }
+    state.lastFileBackup = dayKey(); save(); toast('Backup file saved'); render();
+  } catch(e){ if(e && e.name==='AbortError') toast('Backup not saved', true); else toast('Could not make the file. Use COPY BACKUP instead.', true); }
+}
+function restoreFromText(txt, msg='Backup restored'){
+  const o = JSON.parse(txt); if(!o.stats || !o.days) throw 0;
+  state = normalize(o); state.lastFileBackup = state.lastFileBackup || null; save(); toast(msg); tab = 'status'; render(); return true;
+}
+function pickBackupFile(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,text/plain';
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if(!f) return;
+    f.text().then(t=>{ try { restoreFromText(t); const m=$('#modal'); if(m.classList.contains('show')) nextModal(); } catch(e){ toast('That file is not a valid Ascend backup', true); } }); };
+  inp.click();
+}
+function backupReminder(){
+  if(!state.setupDone || state.backupNagDay===dayKey()) return;
+  if(state.lastFileBackup && daysBetween(state.lastFileBackup, dayKey()) < BACKUP_EVERY) return;
+  state.backupNagDay = dayKey(); save();
+  notify(`<b>Time to back up.</b><br><br>Your progress lives only on this phone, and iOS can erase it when storage runs out. Save a backup file to <b>Files</b> or <b>iCloud Drive</b> so you can always restore it.<br><br><span class="muted small">${state.lastFileBackup?`Last backup file: ${state.lastFileBackup}.`:'No backup file yet.'} Choose <b>Save to Files</b> in the next screen.</span>`,
+    {title:'BACKUP', ok:'SAVE BACKUP FILE', cancel:true, onOk:()=>{ saveBackupFile(); return true; }});
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
 function day(k=dayKey()){
@@ -1490,7 +1529,7 @@ function streak(){
 }
 function restAllowed(t=dayKey()){
   if(!skill('deeprest')) return false;
-  for(let i=1;i<=6;i++){ const d=state.days[addDays(t,-i)]; if(d && d.status==='rest') return false; }
+  for(let k=weekKey(t); k<t; k=addDays(k,1)){ const d=state.days[k]; if(d && d.status==='rest') return false; }   // one per calendar week (Mon–Sun)
   return true;
 }
 
@@ -1582,12 +1621,12 @@ function setTier(id, idx){
   if(id==='steps' && t.v>=10000 && state.fast && skill('hunterspace')) xp = r1(xp + 20);
   commit({id, tier:idx, xp}, a, null);
 }
-function shieldReady(){ return skill('shield') && (!state.shieldUsed || daysBetween(state.shieldUsed, dayKey())>=7); }
+function shieldReady(){ return skill('shield') && (!state.shieldUsed || weekKey(state.shieldUsed) !== weekKey()); }
 function logPen(id){
   const a = A[id];
   if((a.cat==='food'||a.cat==='vice') && shieldReady()){
     const prev = state.shieldUsed; state.shieldUsed = dayKey();
-    notify(`<b>Penalty Shield</b> absorbed: ${esc(a.label)}.<br><span class="muted small">Recharges in 7 days.</span>`, {title:'SKILL'});
+    notify(`<b>Penalty Shield</b> absorbed: ${esc(a.label)}.<br><span class="muted small">Recharges on Monday.</span>`, {title:'SKILL'});
     return commit({id, xp:0, shield:true, prevShield:prev}, a, `Shielded · ${a.label}`);
   }
   if(id==='alcohol' && count(day(),'alcohol')===2) notify('Debuff applied: <b>Intoxicated</b><br>XP gains −50% for the rest of today.', {red:true, title:'STATUS EFFECT'});
@@ -2458,7 +2497,7 @@ function vQuests(){
     ${done?`<div class="center done-tag" style="margin-top:14px">QUEST COMPLETE</div>`
       : rest?`<button class="btn full" style="margin-top:12px" id="unrest">CANCEL REST DAY</button>`
       : `<div class="warn center">Reward: +${QUEST_XP} XP, +1 stat point.<br>Unfinished at midnight: −${skill('resilience')?Math.round(QUEST_MISS_XP/2):QUEST_MISS_XP} XP and a Penalty Quest.</div>
-         ${skill('deeprest')?`<button class="btn full" style="margin-top:12px" id="rest" ${restAllowed()?'':'disabled'}>DECLARE REST DAY ${restAllowed()?'(DEEP REST)':'(USED THIS WEEK)'}</button>`
+         ${skill('deeprest')?`<button class="btn full" style="margin-top:12px" id="rest" ${restAllowed()?'':'disabled'}>DECLARE REST DAY ${restAllowed()?'(DEEP REST)':'(USED THIS WEEK · RESETS MON)'}</button>`
            :`<div class="tiny muted center" style="margin-top:10px">Rest days unlock with the Deep Rest skill (SEN 25).</div>`}`}
     ${d.autoRest?'<div class="tiny muted center" style="margin-top:8px">Rest day was used automatically.</div>':''}
   </div>
@@ -2908,7 +2947,7 @@ function vRecords(){
     + section('rc_titles', 'COSMETICS & TITLES', `${state.titles.length} earned`, titles)
     + `<div class="center small muted" style="margin:6px 0 10px">Ascend · ${VERSION}</div>`;
 }
-const VERSION = 'v20';
+const VERSION = 'v22';
 let prevTab = 'status';
 function vSettings(){
   const earnedTitles = TITLES.filter(t=>state.titles.includes(t.id)), g = state.wtGoal || {};
@@ -2925,7 +2964,7 @@ function vSettings(){
     ${QUEST_CATS.map(c=>{ const ids = questEligible().filter(id=>qgroup(A[id])===c); if(!ids.length) return '';
       return `<div class="tiny muted" style="margin-top:10px;letter-spacing:.16em;font-weight:700">${QUEST_GROUP_LABEL[c]}</div>` + ids.map(id=>`<label class="chk"><input type="checkbox" data-pool="${id}" ${questPool().includes(id)?'checked':''}><div><b>${esc(A[id].label)}</b><div class="tiny muted">target ${questShow(id, questTarget(id,dayKey()).target)} ${questUnit(id)}</div></div></label>`).join(''); }).join('')}
     <div class="tiny muted" style="margin-top:8px">Changes save automatically and apply from tomorrow's quest.</div>`;
-  const rest = `<div class="small muted" style="margin:10px 0 8px">With the Deep Rest skill (SEN 25) you get one rest day per week. Declare it on the Quests tab, or let it cover a missed quest automatically.</div>
+  const rest = `<div class="small muted" style="margin:10px 0 8px">With the Deep Rest skill (SEN 25) you get one rest day per week (resets every Monday). Declare it on the Quests tab, or let it cover a missed quest automatically.</div>
     <button class="btn full sm" id="autoRest">AUTO-USE REST DAY: ${state.autoRest!==false?'ON':'OFF'}</button>`;
   const weight = `<div class="small muted" style="margin:10px 0 8px">${on('weight')?'Weight tracking is on.':'Weight tracking is off. Turn it on in Choose activities.'} XP rewards weighing in, never the number.</div>
     <h3>UNITS</h3><div class="xbtns two" style="margin-top:0"><button class="btn ${state.wtUnit==='kg'?'on':''}" data-wunit="kg">KG</button><button class="btn ${state.wtUnit==='lb'?'on':''}" data-wunit="lb">LB</button></div>
@@ -2935,7 +2974,11 @@ function vSettings(){
     <h3>PRIVACY</h3>
     <button class="btn full sm" id="wtHide">HIDE NUMBERS: ${state.wtHide?'ON':'OFF'}</button>
     <div class="tiny muted" style="margin-top:6px">When on, only arrows and % changes are shown.</div>`;
-  const backup = `<div class="small muted" style="margin:10px 0 8px">Your data lives only on this phone. Copy a backup now and then and keep it in Notes.</div>
+  const backup = `<div class="small muted" style="margin:10px 0 8px">Your data lives only on this phone, and iOS can erase it when storage runs out. Save a backup file to Files or iCloud Drive regularly (the app reminds you every ${BACKUP_EVERY} days).</div>
+    <div class="row"><button class="btn sm" id="bkFile">SAVE BACKUP FILE</button><button class="btn sm" id="bkOpen">RESTORE FROM FILE</button></div>
+    <div class="tiny muted" style="margin:6px 0 12px">Last backup file: ${state.lastFileBackup || 'never'}</div>
+    ${rescueRaw()?'<button class="btn full sm" id="rescue" style="margin-bottom:12px">RESTORE RESCUE COPY</button>':''}
+    <div class="small muted" style="margin:0 0 8px">Or copy the backup as text (e.g. into Notes):</div>
     <div class="row"><button class="btn sm" id="exp">COPY BACKUP</button><button class="btn sm" id="imp">RESTORE FROM TEXT</button></div>
     <textarea id="bk" placeholder="Paste a backup here, then tap Restore" style="margin-top:8px"></textarea>
     <h3>DANGER ZONE</h3>
@@ -3045,6 +3088,11 @@ document.addEventListener('click', ev=>{
       save(); toast('Rotation saved'); render(); return; }
     case 'exp': { const txt=JSON.stringify(state); $('#bk').value=txt;
       (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Backup copied to clipboard'),()=>toast('Select the text below and copy it')); return; }
+    case 'bkFile': saveBackupFile(); return;
+    case 'bkOpen': case 'awFile': pickBackupFile(); return;
+    case 'rescue': case 'awRescue': { const r = rescueRaw(); if(!r) return;
+      notify('Replace the current progress with the rescue copy?', {title:'RESCUE', ok:'RESTORE', cancel:true, onOk:()=>{ try { restoreFromText(r, 'Rescue copy restored'); try{ localStorage.removeItem(KEY+'-rescue'); }catch(_){} } catch(e){ toast('The rescue copy could not be read. Send it to support via COPY BACKUP.', true); } return true; }});
+      if(b.id==='awRescue') nextModal(); return; }
     case 'imp': try{ const o=JSON.parse($('#bk').value); if(!o.stats||!o.days) throw 0; state=normalize(o); save(); toast('Backup restored'); render(); }catch(e){ toast('That backup is not valid', true); } return;
     case 'reset': notify('This erases your player, stats and history permanently.<br><br>Type <b>RESET</b> to confirm.', {red:true, title:'WARNING', ok:'ERASE EVERYTHING', cancel:true,
       extra:'<input type="text" id="rs" placeholder="RESET" style="margin-bottom:12px">', onOk:()=>{ if(($('#rs').value||'').trim().toUpperCase()!=='RESET') return true;
@@ -3102,17 +3150,19 @@ function saveQuest(){
 /* ---------- first run ---------- */
 function awaken(){
   notify('Welcome to <b>Ascend</b>.<br>A new Player has been detected.<br>The System will track your choices — and your body will follow.<br><br>Enter your name to awaken.',
-    {title:'SYSTEM', ok:'AWAKEN', extra:'<input type="text" id="aw" placeholder="Your name" maxlength="24" style="margin-bottom:12px">',
+    {title:'SYSTEM', ok:'AWAKEN', extra:'<input type="text" id="aw" placeholder="Your name" maxlength="24" style="margin-bottom:12px"><button class="btn full sm" id="awFile" style="margin-bottom:8px">I HAVE A BACKUP FILE</button>'+(rescueRaw()?'<button class="btn full sm" id="awRescue" style="margin-bottom:8px">RESTORE RESCUE COPY</button>':''),
      onOk:()=>{ const v=($('#aw').value||'').trim(); if(!v) return false; state.name=v.slice(0,24); tab='setup'; save(); return true; }});
 }
 
 /* ---------- boot ---------- */
 fillBossTitles();
 load();
+try { if(navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p=>{ if(!p) navigator.storage.persist().catch(()=>{}); }).catch(()=>{}); } catch(e){}
 applyTheme();
 rollover();
 if(state.name && !state.setupDone) tab='setup';
 render();
+if(rescueFlag) notify(`<b>Your saved data couldn't be read.</b><br><br>It has <b>not</b> been deleted: a rescue copy is kept on this phone. Go to <b>⚙ Settings → Backup & Reset → RESTORE RESCUE COPY</b>, or restore from a backup file.`, {red:true, title:'DATA PROBLEM', ok:'OK'});
 if(!state.name) awaken();
 else if(!state.setupDone && state.v===2 && Object.keys(state.days).length) notify('The System has been upgraded.<br><br>New: activity choices, caps, fasting, avatar, ranks to SSS, stat perks and skills.<br><br>Choose the activities you want to track.', {title:'SYSTEM UPDATE', ok:'CONTINUE'});
 SKILLS.forEach(k=>{ if(skill(k.id)) state['sk_'+k.id]=true; });
@@ -3125,6 +3175,9 @@ else if(state.upgradedV3){ delete state.upgradedV3; save(); }
 if(state.upgradedV4 && state.setupDone){ delete state.upgradedV4; save();
   notify('<b>Daily Quests expanded.</b><br><br>Your daily focus now rotates through Exercise, Steps, Mind & Wellbeing and Fasting (only what you actually do). Targets never go above the soft cap.<br><br>New: <b>Playing with pets</b> and the <b>Good Company</b> buff.', {title:'SYSTEM UPDATE', ok:'GOT IT'}); }
 else if(state.upgradedV4){ delete state.upgradedV4; save(); }
+if(!state.seenV22 && state.setupDone){ state.seenV22 = true; save();
+  notify(`<b>Ascend has been updated.</b><br><br><b>1. Protect your progress.</b> Your data lives only on this phone, and iOS can erase it when the phone runs out of storage. You can now <b>save a backup file</b> to Files or iCloud Drive (⚙ Settings → Backup & Reset), and the app will remind you every ${BACKUP_EVERY} days. A new install can restore from that file on the welcome screen.<br><br><b>2. Rest days and Penalty Shield reset every Monday.</b> With Deep Rest you get one rest day per week (Mon–Sun), and Penalty Shield recharges each Monday, instead of 7 days after you last used them.<br><br><b>3. Safer saving.</b> The app now asks iOS to keep its data, and if your saved data ever can't be read, a rescue copy is kept instead of starting a new player.`, {title:"WHAT'S NEW", ok:'GOT IT'}); }
+else if(!state.seenV22){ state.seenV22 = true; }
 if(!state.seenQuestV20 && state.setupDone){ state.seenQuestV20 = true; save();
   notify(`<b>Daily Quest change.</b><br><br>From tomorrow, the Daily Quest is always a <b>Strength & Mobility</b> exercise, cycling in order through the ones in ⚙ Settings → Daily Quest rotation. Cardio, steps, mind, wellbeing and fasting no longer appear.<br><br>Also: <b>Jump rope</b> now gives 0.08 XP per jump.`, {title:'SYSTEM UPDATE', ok:'GOT IT'}); }
 else if(!state.seenQuestV20){ state.seenQuestV20 = true; }
@@ -3146,7 +3199,8 @@ else if(state.upgradedV6){ delete state.upgradedV6; save(); }
 if(state.upgradedV5 && state.setupDone){ delete state.upgradedV5; save();
   notify('<b>Skill tree unlocked.</b><br><br>Each stat now has a 5-skill path (starting at 15), plus 10 hybrids, 3 triples and the Ascended capstone.<br><br>New <b>CODEX</b> tab explains skills, buffs, debuffs, XP and ranks.<br><br>You have <b>1 free respec</b> to rethink your points.', {title:'SYSTEM UPDATE', ok:'GOT IT'}); }
 else if(state.upgradedV5){ delete state.upgradedV5; save(); }
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ load(); rollover(); render(); } });
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ load(); rollover(); render(); backupReminder(); } });
+backupReminder();
 setInterval(()=>{ if(state.timer && $('#tmr')) $('#tmr').textContent = fmtMS(timerSecs()); }, 1000);
 setInterval(()=>{
   if(state.lastCheck < dayKey()){ rollover(); render(); return; }
