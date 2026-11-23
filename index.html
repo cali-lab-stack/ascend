@@ -1307,7 +1307,7 @@ function tempMods(){
   if(exIds.size>0 && d.log.some(e=>isMind(A[e.id])) && steps>=(wand?7500:10000)) add('Well-Rounded', wand?15:10, 'all');
   if(on('alcohol') && viceStreak('alcohol')>=7) add('Clear Head', 5, 'all');
   const lungs = ['smoke','cannabis'].filter(on);
-  if(lungs.length && Math.min(...lungs.map(viceStreak))>=14) add('Iron Lungs', 5, 'exercise');
+  if(lungs.length && Math.min(...lungs.map(viceStreak))>=5) add('Iron Lungs', 10, 'all');
   if(units(d,'meditate')>=(skill('calmmind')?10:20) && count(d,'scroll')===0) add('Zen', 10, 'mind');
   if(units(d,'pets')>=15) add('Good Company', 5, skill('calmmind')?'all':'mind');
   if(count(d,'sweets')+count(d,'sugary')>=5) add('Sugar Crash', -10, 'all');
@@ -2640,7 +2640,7 @@ const BUFF_INFO = [
   {n:'Full Body', t:'buff', when:'4+ different exercises today (3 with Athlete)', eff:'+10% exercise XP (+15% with Athlete)'},
   {n:'Well-Rounded', t:'buff', when:'Exercise + a Mind or Wellbeing activity + 10k steps today (7.5k with Wanderer)', eff:'+10% all XP (+15% with Wanderer)'},
   {n:'Clear Head', t:'buff', when:'7+ days without alcohol', eff:'+5% all XP'},
-  {n:'Iron Lungs', t:'buff', when:'14+ days without cigarettes, vapes or cannabis', eff:'+5% exercise XP'},
+  {n:'Iron Lungs', t:'buff', when:'5+ days in a row without cigarettes, vapes or cannabis (resets if you slip)', eff:'+10% all XP'},
   {n:'Zen', t:'buff', when:'20+ min meditation (10 with Calm Mind) and no doomscrolling today', eff:'+10% Mind & Wellbeing XP'},
   {n:'Good Company', t:'buff', when:'15+ min of Pet time today', eff:'+5% Mind & Wellbeing XP (all XP with Calm Mind)'},
   {n:'Fatigued', t:'debuff', when:'Logged under 6h of sleep', eff:'−10% all XP today'},
@@ -2947,7 +2947,7 @@ function vRecords(){
     + section('rc_titles', 'COSMETICS & TITLES', `${state.titles.length} earned`, titles)
     + `<div class="center small muted" style="margin:6px 0 10px">Ascend · ${VERSION}</div>`;
 }
-const VERSION = 'v22';
+const VERSION = 'v23';
 let prevTab = 'status';
 function vSettings(){
   const earnedTitles = TITLES.filter(t=>state.titles.includes(t.id)), g = state.wtGoal || {};
@@ -3175,6 +3175,9 @@ else if(state.upgradedV3){ delete state.upgradedV3; save(); }
 if(state.upgradedV4 && state.setupDone){ delete state.upgradedV4; save();
   notify('<b>Daily Quests expanded.</b><br><br>Your daily focus now rotates through Exercise, Steps, Mind & Wellbeing and Fasting (only what you actually do). Targets never go above the soft cap.<br><br>New: <b>Playing with pets</b> and the <b>Good Company</b> buff.', {title:'SYSTEM UPDATE', ok:'GOT IT'}); }
 else if(state.upgradedV4){ delete state.upgradedV4; save(); }
+if(!state.seenV23 && state.setupDone){ state.seenV23 = true; save();
+  notify(`<b>Ascend has been updated.</b><br><br><b>Iron Lungs buffed.</b> It now turns on after <b>5 days</b> in a row without cigarettes, vapes or cannabis (was 14), and gives <b>+10% to all XP</b> (was +5% exercise XP only). It still ends if you slip.`, {title:"WHAT'S NEW", ok:'GOT IT'}); }
+else if(!state.seenV23){ state.seenV23 = true; }
 if(!state.seenV22 && state.setupDone){ state.seenV22 = true; save();
   notify(`<b>Ascend has been updated.</b><br><br><b>1. Protect your progress.</b> Your data lives only on this phone, and iOS can erase it when the phone runs out of storage. You can now <b>save a backup file</b> to Files or iCloud Drive (⚙ Settings → Backup & Reset), and the app will remind you every ${BACKUP_EVERY} days. A new install can restore from that file on the welcome screen.<br><br><b>2. Rest days and Penalty Shield reset every Monday.</b> With Deep Rest you get one rest day per week (Mon–Sun), and Penalty Shield recharges each Monday, instead of 7 days after you last used them.<br><br><b>3. Safer saving.</b> The app now asks iOS to keep its data, and if your saved data ever can't be read, a rescue copy is kept instead of starting a new player.`, {title:"WHAT'S NEW", ok:'GOT IT'}); }
 else if(!state.seenV22){ state.seenV22 = true; }
