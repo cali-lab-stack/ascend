@@ -166,6 +166,15 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12p
 .fastclock{font-size:2.4rem;font-weight:700;text-align:center;letter-spacing:.06em;text-shadow:0 0 12px var(--glow)}
 .logitem{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(var(--g),.12)}
 .logitem .tm{color:var(--muted);font-size:.8rem;margin-right:8px}
+
+.today .tdrow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(var(--g),.12)}
+.today .tdrow .btn.sm{min-width:64px}
+.tdskip{background:none;border:none;color:var(--muted);font:inherit;font-size:.8rem;padding:10px 0 2px;width:100%;text-align:left;letter-spacing:.04em}
+.recbox{margin:8px 0 2px;padding:10px;border:1px dashed rgba(var(--g),.35);border-radius:8px;min-height:20px}
+.sleepin{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end;margin:10px 0}
+.sleepin label{font-size:.7rem;letter-spacing:.14em;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.sleepin input{font-size:1.15rem;text-align:center;min-width:0;width:100%;padding:9px 4px}
+.sleepin span{padding-bottom:12px;color:var(--muted)}
 .x-btn{background:none;border:1px solid rgba(255,255,255,.2);color:var(--muted);border-radius:4px;padding:3px 8px;font-size:.8rem}
 
 /* setup */
@@ -402,9 +411,9 @@ const SKILLS = [
   {id:'ironwill',   path:'STR', req:{STR:60}, name:'Iron Will',    desc:'Daily Quest reward ×1.5 when the focus is a strength exercise'},
   {id:'titan',      path:'STR', req:{STR:80}, cap:true, name:'Titan', desc:'Clear a strength Daily Quest, or reach the soft cap on 2 strength exercises → +15% all XP for the rest of the day'},
   // AGI — Path of Wind (cardio & steps)
-  {id:'stride',     path:'AGI', req:{AGI:15}, name:'Stride',        desc:'+5 XP per step tier'},
+  {id:'stride',     path:'AGI', req:{AGI:15}, name:'Stride',        desc:'+5 XP per step tier, plus +5 XP on your first cardio activity each day'},
   {id:'secondwind', path:'AGI', req:{AGI:25}, name:'Second Wind',   desc:'Cardio soft caps +25%'},
-  {id:'runnershigh',path:'AGI', req:{AGI:40}, name:"Runner's High", desc:'12.5k+ steps → +10% all XP for the rest of the day'},
+  {id:'runnershigh',path:'AGI', req:{AGI:40}, name:"Runner's High", desc:'12.5k+ steps or 45+ min of timed cardio → +10% all XP for the rest of the day'},
   {id:'endurance',  path:'AGI', req:{AGI:60}, name:'Endurance',     desc:'Fasted Fighter boosted from +15% to +25%'},
   {id:'windborne',  path:'AGI', req:{AGI:80}, cap:true, name:'Windborne', desc:'15k+ steps, or reach the soft cap on 2 cardio exercises → all soft caps doubled for the rest of the day'},
   // VIT — Path of Vitality (nutrition, fasting, staying clean)
@@ -425,12 +434,18 @@ const SKILLS = [
   {id:'calmmind',   path:'SEN', req:{SEN:40}, name:'Calm Mind',  desc:'Zen needs 10 min instead of 20, and Good Company boosts all XP'},
   {id:'deepsleep',  path:'SEN', req:{SEN:60}, name:'Deep Sleep', desc:'Well-Rested boosted from +10% to +20%'},
   {id:'transcendent',path:'SEN',req:{SEN:80}, cap:true, name:'Transcendent', desc:'7–9h sleep plus 20+ min meditation or 30+ min with pets → Dream XP at midnight (20% of the day\'s earned XP), and today\'s debuffs don\'t carry into tomorrow'},
+  // v24: stat-100 tier (one per path) + Paragon
+  {id:'colossus',   path:'STR', req:{STR:100}, cap:true, name:'Colossus',    desc:'Strength exercise XP ×1.25, and Titan gives +25% instead of +15%'},
+  {id:'tempest',    path:'AGI', req:{AGI:100}, cap:true, name:'Tempest',     desc:'Cardio XP ×1.25, and Windborne triggers after 1 cardio soft cap or 12.5k+ steps'},
+  {id:'unbreakable',path:'VIT', req:{VIT:100}, cap:true, name:'Unbreakable', desc:'Nutrition and vice penalties halved, and Penalty Shield works twice a week'},
+  {id:'omniscient', path:'INT', req:{INT:100}, cap:true, name:'Omniscient',  desc:'Enlightened needs 60 min instead of 90, and also gives +10% all XP for the rest of the day'},
+  {id:'nirvana',    path:'SEN', req:{SEN:100}, cap:true, name:'Nirvana',     desc:'Dream XP is 35% instead of 20%, and you get a second rest day each week'},
   // Hybrids (both stats 40)
   {id:'athlete',       kind:'hybrid', req:{STR:40,AGI:40}, name:'Athlete',         desc:'Full Body needs 3 exercises instead of 4, and gives +15% instead of +10%'},
   {id:'leanmachine',   kind:'hybrid', req:{STR:40,VIT:40}, name:'Lean Machine',    desc:'Exercise XP +10% on days with no vices logged'},
   {id:'discipline',    kind:'hybrid', req:{STR:40,INT:40}, name:'Discipline',      desc:'Daily Quest reward +25 XP'},
   {id:'ironrest',      kind:'hybrid', req:{STR:40,SEN:40}, name:'Iron Rest',       desc:'Strength exercise XP +15% on days you slept 7–9h'},
-  {id:'hunterspace',   kind:'hybrid', req:{AGI:40,VIT:40}, name:"Hunter's Pace",   desc:'Logging 10k+ steps while fasting earns +20 XP'},
+  {id:'hunterspace',   kind:'hybrid', req:{AGI:40,VIT:40}, name:"Pathfinder's Pace",   desc:'Logging 10k+ steps while fasting earns +20 XP'},
   {id:'walkingscholar',kind:'hybrid', req:{AGI:40,INT:40}, name:'Walking Scholar', desc:'On days with 10k+ steps, Mind & Wellbeing XP +10%'},
   {id:'flowstate',     kind:'hybrid', req:{AGI:40,SEN:40}, name:'Flow State',      desc:'7–9h sleep plus 10k+ steps on the same day → +10% all XP'},
   {id:'mindfuleater',  kind:'hybrid', req:{VIT:40,INT:40}, name:'Mindful Eater',   desc:'No nutrition penalties logged today → +10% Mind & Wellbeing XP'},
@@ -442,6 +457,7 @@ const SKILLS = [
   {id:'wanderer', kind:'triple', req:{AGI:50,INT:50,SEN:50}, name:'Wanderer', desc:'Well-Rounded needs only 7.5k steps and gives +15% instead of +10%'},
   // Capstone (all five 70)
   {id:'ascended', kind:'capstone', req:{STR:70,AGI:70,VIT:70,INT:70,SEN:70}, name:'Ascended', desc:'+10% all XP permanently, all debuffs hit half as hard (Inner Peace), and a special avatar aura'},
+  {id:'paragon',  kind:'grand', req:{STR:100,AGI:100,VIT:100,INT:100,SEN:100}, name:'Paragon', desc:'+10% all XP permanently, on top of Ascended'},
 ];
 const CATS = [
   {id:'strength', label:'STRENGTH & MOBILITY'}, {id:'cardio', label:'CARDIO & SPORTS'}, {id:'steps', label:'STEPS'}, {id:'fast', label:'FASTING'},
@@ -483,10 +499,10 @@ const ACTS = [
   {id:'snow',     cat:'cardio', g:'cardio', type:'count', label:'Snow sports',    unit:'min',   rate:1.5, step:15,  cap:90, s:{AGI:.4, VIT:.1}, note:'Skiing, snowboarding, snowshoeing.'},
   {id:'skating',  cat:'cardio', g:'cardio', type:'count', label:'Skating',        unit:'min',   rate:1.5, step:10,  cap:90, s:{AGI:.4}, note:'Ice, inline or skateboard.'},
   {id:'paddling', cat:'cardio', g:'cardio', type:'count', label:'Paddling',       unit:'min',   rate:1.5, step:10,  cap:90, s:{AGI:.3, STR:.2}, note:'Kayak, canoe, paddleboard.'},
-  {id:'burpees',  cat:'cardio', g:'cardio', type:'count', label:'Burpees',        unit:'reps',  rate:1.5, step:10,  cap:60, s:{AGI:.3, STR:.2}},
-  {id:'climbers', cat:'cardio', g:'cardio', type:'count', label:'Mountain climbers', unit:'reps', rate:.2, step:20, cap:30, s:{AGI:.4, STR:.1}, note:'Count each leg.'},
-  {id:'jacks',    cat:'cardio', g:'cardio', type:'count', label:'Jumping jacks',  unit:'reps',  rate:.2,  step:50,  cap:30, s:{AGI:.4}},
-  {id:'jumprope', cat:'cardio', g:'cardio', type:'count', label:'Jump rope',      unit:'jumps', rate:.08, step:50, cap:75, s:{AGI:.5, VIT:.1}},
+  {id:'burpees',  cat:'cardio', g:'cardio', type:'count', label:'Burpees',        unit:'reps',  rate:.4,  step:10,  cap:40, s:{AGI:.3, STR:.2}},
+  {id:'climbers', cat:'cardio', g:'cardio', type:'count', label:'Mountain climbers', unit:'reps', rate:.07, step:20, cap:30, s:{AGI:.4, STR:.1}, note:'Count each leg.'},
+  {id:'jacks',    cat:'cardio', g:'cardio', type:'count', label:'Jumping jacks',  unit:'reps',  rate:.07, step:50,  cap:30, s:{AGI:.4}},
+  {id:'jumprope', cat:'cardio', g:'cardio', type:'count', label:'Jump rope',      unit:'jumps', rate:.05, step:50, cap:75, s:{AGI:.5, VIT:.1}},
   // STEPS · FASTING
   {id:'steps',    cat:'steps', g:'steps', type:'tier', label:'Steps', s:{AGI:.3, VIT:.2},
      tiers:[{l:'5k',v:5000,xp:10},{l:'7.5k',v:7500,xp:20},{l:'10k',v:10000,xp:35},{l:'12.5k',v:12500,xp:45},{l:'15k+',v:15000,xp:55}]},
@@ -580,7 +596,7 @@ const unitOne = u => ({reps:'rep', jumps:'jump', glasses:'glass'}[u] || u);
 function defaultEnabled(){ return Object.fromEntries(ACTS.map(a=>[a.id, STARTER.includes(a.id)])); }
 function fresh(){
   const t = dayKey();
-  return { v:8, wtUnit:'kg', wtGoal:null, wtHide:false, wtBonusWeek:null, recPeriod:'7', statsSince:t, boss:{n:1, fight:null, attemptWeek:null, defeated:[]}, victorUntil:null, cosmetic:null, timer:null, alloc:{STR:0,AGI:0,VIT:0,INT:0,SEN:0}, respecTokens:0, lastMonthlyRespec:null, autoRest:true, secondLifeUsed:null, questPool:null, questRot:0, open:{strength:true}, order:null, name:'', createdAt:t, lastCheck:t, lastActive:t, level:1, xp:0, points:0, maxRank:0,
+  return { v:9, custom:[], recentOnly:false, enabledAt:{}, armory:null, sound:false, wtUnit:'kg', wtGoal:null, wtHide:false, wtBonusWeek:null, recPeriod:'7', statsSince:t, boss:{n:1, fight:null, attemptWeek:null, defeated:[]}, victorUntil:null, cosmetic:null, timer:null, alloc:{STR:0,AGI:0,VIT:0,INT:0,SEN:0}, respecTokens:0, lastMonthlyRespec:null, autoRest:true, secondLifeUsed:null, questPool:null, questRot:0, open:{strength:true}, order:null, name:'', createdAt:t, lastCheck:t, lastActive:t, level:1, xp:0, points:0, maxRank:0,
     stats:{STR:10,AGI:10,VIT:10,INT:10,SEN:10}, enabled:defaultEnabled(), setupDone:false,
     quest:JSON.parse(JSON.stringify(DEFAULT_QUEST)), days:{}, totals:{}, bestStreak:0,
     viceRun:{}, viceBest:{}, cleanRun:0, cleanBest:0, penalty:null, fast:null, shieldUsed:null,
@@ -628,6 +644,8 @@ function normalize(o){
     if(s.boss && s.boss.fight && !s.boss.fight.won) s.bossCatchup = true;
     s.v = 8; s.upgradedV8 = true;
   }
+  if(s.v < 9){ s.v = 9; s.custom = s.custom||[]; s.recentOnly = !!s.recentOnly; s.enabledAt = s.enabledAt||{}; s.armory = s.armory||null; s.sound = !!s.sound; }   // v24
+  s.custom = Array.isArray(s.custom) ? s.custom : []; registerCustom(s.custom);
   s.boss = Object.assign({n:1, fight:null, attemptWeek:null, defeated:[]}, s.boss||{});
   s.alloc = Object.assign({STR:0,AGI:0,VIT:0,INT:0,SEN:0}, s.alloc||{});
   ACTS.forEach(a=>{ if(s.enabled[a.id]===undefined) s.enabled[a.id]=false; });   // new activities start switched off
@@ -717,6 +735,7 @@ function nextModal(){
 let modalHold = 0;
 function fx(kind, label, sub){
   const c = `rgb(${RANKS[rankIdx(state.level)].rgb})`;
+  sfx(label==='VICTORY' ? 'boss' : label==='RANK UP' ? 'rank' : label==='FIGHT!' ? 'fight' : kind==='level' ? 'level' : 'quest');
   const el = document.createElement('div'); el.className = 'fx fx-'+kind; el.style.setProperty('--fx', c);
   const sparks = n => Array.from({length:n}, (_,i)=>{ const a = (i/n)*Math.PI*2 + Math.random()*.4, r = 140 + Math.random()*(kind==='level'?260:150);
     return `<i class="fx-spark" style="--dx:${Math.round(Math.cos(a)*r)}px;--dy:${Math.round(Math.sin(a)*r)}px;animation-delay:${(Math.random()*.15).toFixed(2)}s"></i>`; }).join('');
@@ -733,6 +752,25 @@ function fx(kind, label, sub){
   document.body.appendChild(el);
   setTimeout(()=>el.remove(), kind==='level' ? 2600 : 1600);
 }
+/* v24 sound effects: made in code (Web Audio), off by default (⚙ Settings → Look & sound) */
+let actx = null;
+function sfx(kind){
+  if(!state || !state.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume();
+    const t0 = actx.currentTime + .02, out = actx.createGain(); out.gain.value = .22; out.connect(actx.destination);
+    const tone = (f, at, dur, type='triangle', vol=1) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0+at);
+      g.gain.setValueAtTime(0, t0+at); g.gain.linearRampToValueAtTime(vol, t0+at+.015); g.gain.exponentialRampToValueAtTime(.001, t0+at+dur); o.connect(g); g.connect(out); o.start(t0+at); o.stop(t0+at+dur+.05); };
+    const SEQ = {
+      quest: [[659,0,.18],[880,.09,.22],[1319,.18,.35]],
+      level: [[523,0,.2],[659,.1,.2],[784,.2,.2],[1047,.3,.5,'sine']],
+      rank:  [[392,0,.25],[523,.12,.25],[659,.24,.25],[784,.36,.3],[1047,.5,.8,'sine'],[1568,.5,.8,'sine',.4]],
+      boss:  [[196,0,.35,'sawtooth',.5],[262,.15,.35,'sawtooth',.5],[392,.3,.4],[523,.45,.4],[784,.6,.9,'sine']],
+      fight: [[110,0,.4,'sawtooth',.6],[147,.12,.5,'sawtooth',.5]],
+    }[kind] || [];
+    SEQ.forEach(([f,at,dur,type,vol])=>tone(f, at, dur, type, vol));
+  } catch(e){}
+}
 function toast(text, neg){
   const el = document.createElement('div'); el.className = 'tst'+(neg?' neg':''); el.textContent = text;
   const box=$('#toast'); box.appendChild(el); while(box.children.length>2) box.firstChild.remove(); setTimeout(()=>el.remove(), 2000);
@@ -743,6 +781,7 @@ function toast(text, neg){
    Damage = all positive XP earned during the fight × Power. Lose = no penalty, same boss next week.
    HP is fixed per boss (never scales with your level, never gets easier). Tune with the constants. */
 const BOSS_HP1 = 1260, BOSS_GROWTH = 1.035, BOSS_CH_MULT = 1.5, BOSS_DAYS = 3;
+const BOSS_SLOW_AFTER = 50, BOSS_GROWTH_LATE = 1.01;   // v24: after boss #50 HP grows +1% per boss instead of +3.5%
 const powerOf = () => Math.max(1, r2(1 + (Object.values(state.stats).reduce((a,b)=>a+b,0) - 50)/275));
 const BOSS_LORE = {
   golem:'Slow, heavy and stubborn, like an old excuse.', wraith:'It feeds on the days you almost started.',
@@ -775,7 +814,7 @@ const CHAPTERS = [
 const ARCH = ['golem','wraith','beast','serpent','knight','eye','spider','dragon','titan','hydra'];
 function bossInfo(n){
   const chapterBoss = n%10===0;
-  const hp = Math.round(BOSS_HP1*Math.pow(BOSS_GROWTH, n-1)*(chapterBoss?BOSS_CH_MULT:1)/10)*10;
+  const hp = Math.round(BOSS_HP1*Math.pow(BOSS_GROWTH, Math.min(n,BOSS_SLOW_AFTER)-1)*Math.pow(BOSS_GROWTH_LATE, Math.max(0,n-BOSS_SLOW_AFTER))*(chapterBoss?BOSS_CH_MULT:1)/10)*10;
   const xp = Math.round((150 + 15*(n-1))*(chapterBoss?2:1));
   const pts = 3 + Math.floor((n-1)/10) + (chapterBoss?2:0);
   if(n===13) return {n, name:'K', arch:'k', chapter:null, special:true, chName:'???', rgb:'235,235,245', chapterBoss:false, hp, xp, pts, lore:'No record. No name. Only K.', cosmetic:null};
@@ -1245,14 +1284,16 @@ function capOf(a, noWind){
 }
 const atSoftCap = (d,a) => units(d,a.id)>0 && a.rate*units(d,a.id) >= capOf(a,true) - 1e-9;
 const cappedCount = (d,g) => ACTS.filter(a=>a.g===g && a.type==='count' && atSoftCap(d,a)).length;
-function windborneActive(d=day()){ return skill('windborne') && ((tierVal(d,'steps')||0)>=15000 || cappedCount(d,'cardio')>=2); }
+function windborneActive(d=day()){ const t = skill('tempest'); return skill('windborne') && ((tierVal(d,'steps')||0)>=(t?12500:15000) || cappedCount(d,'cardio')>=(t?1:2)); }
+const cardioMin = d => ACTS.filter(a=>a.g==='cardio' && a.unit==='min').reduce((n,a)=>n+units(d,a.id),0);
+const runnersHigh = d => skill('runnershigh') && ((tierVal(d,'steps')||0)>=12500 || cardioMin(d)>=45);
 function titanActive(d=day()){
   if(!skill('titan')) return false;
   const q = d.quest; if(d.status==='done' && q && A[q.id] && A[q.id].g==='str') return true;
   return cappedCount(d,'str')>=2;
 }
 const mindMin = d => units(d,'read') + units(d,'study');
-const enlightenedActive = (d=day()) => skill('enlightened') && mindMin(d)>=90;
+const enlightenedActive = (d=day()) => skill('enlightened') && mindMin(d)>=(skill('omniscient')?60:90);
 const transcendentMet = d => skill('transcendent') && !!d && tierVal(d,'sleep')===7 && (units(d,'meditate')>=20 || units(d,'pets')>=30);
 const isSlip = (e, cat) => A[e.id] && A[e.id].cat===cat && !e.shield;
 const fortifyMet = d => skill('fortified') && !!d && d.log.some(e=>e.id==='fast' && e.hours>=16) && !d.log.some(e=>isSlip(e,'food')||isSlip(e,'vice'));
@@ -1315,11 +1356,12 @@ function tempMods(){
   if(yk>=state.createdAt && movementOf(y)<MOVE_MIN && !yTrans) add('Couch Potato', -5, 'all');
   if(count(d,'scroll')>=2) add('Brain Fog', -15, 'mind');
   // skill effects
-  if(titanActive(d)) add('Titan', 15, 'all');
-  if(skill('runnershigh') && steps>=12500) add("Runner's High", 10, 'all');
+  if(titanActive(d)) add('Titan', skill('colossus')?25:15, 'all');
+  if(runnersHigh(d)) add("Runner's High", 10, 'all');
   if(windborneActive(d)) add('Windborne: soft caps ×2', 0, 'all');
   if(skill('deepwork') && mindMin(d)>=60) add('Deep Work', 10, 'all');
   if(enlightenedActive(d)) add('Enlightened: stat growth ×2', 0, 'all');
+  if(enlightenedActive(d) && skill('omniscient')) add('Omniscient', 10, 'all');
   if(transcendentMet(d)) add('Transcendent: Dream XP at midnight', 0, 'all');
   if(fortifyMet(d)) add('Fortifying: protected tomorrow', 0, 'all');
   if(skill('leanmachine') && !d.log.some(e=>isSlip(e,'vice'))) add('Lean Machine', 10, 'exercise');
@@ -1346,6 +1388,9 @@ function permMods(){
   if(skill('warrior')) m.push({name:'Warrior', pct:10, scope:'exercise'});
   if(skill('monk')){ m.push({name:'Monk', pct:20, scope:'sleep'}); m.push({name:'Monk', pct:20, scope:'id:meditate'}); }
   if(skill('ascended')) m.push({name:'Ascended', pct:10, scope:'all'});
+  if(skill('colossus')) m.push({name:'Colossus', pct:25, scope:'str'});
+  if(skill('tempest')) m.push({name:'Tempest', pct:25, scope:'cardio'});
+  if(skill('paragon')) m.push({name:'Paragon', pct:10, scope:'all'});
   return m;
 }
 /* Buff tiers: buffs (positive temporary effects) add up, then count with diminishing returns:
@@ -1374,7 +1419,7 @@ function scale(xp, g, id){
     if(cp){ const p = permMods().filter(m=>scopeHit(m.scope,g,id)).reduce((a,m)=>a+m.pct,0); _cp = r1(xp*(-cp.pct)/100*(1+p/100)); }
     return r1(xp*mult(g, id));
   }
-  return r1(xp*penaltyFactor());
+  return r1(xp*penaltyFactor()*((g==='food'||g==='vice') && skill('unbreakable') ? .5 : 1));
 }
 const cleanDayXP = () => Math.round((skill('cleanfuel')?25:CLEAN_DAY_XP) * (skill('monk')?1.2:1));
 
@@ -1529,8 +1574,8 @@ function streak(){
 }
 function restAllowed(t=dayKey()){
   if(!skill('deeprest')) return false;
-  for(let k=weekKey(t); k<t; k=addDays(k,1)){ const d=state.days[k]; if(d && d.status==='rest') return false; }   // one per calendar week (Mon–Sun)
-  return true;
+  let n = 0; for(let k=weekKey(t); k<t; k=addDays(k,1)){ const d=state.days[k]; if(d && d.status==='rest') n++; }   // one per calendar week (Mon–Sun); two with Nirvana
+  return n < (skill('nirvana') ? 2 : 1);
 }
 
 /* ---------- logging ---------- */
@@ -1561,6 +1606,7 @@ function logCount(id, n){
   let bonus = 0, bonusNote = '';
   if(a.g==='str' && skill('ironstart') && first(ACTS.filter(x=>x.g==='str').map(x=>x.id))){ bonus += 10; bonusNote = ' · Iron Start +10'; }
   if((id==='read'||id==='study') && skill('curious') && first(['read','study'])){ bonus += 10; bonusNote = ' · Curious Mind +10'; }
+  if(a.g==='cardio' && skill('stride') && first(ACTS.filter(x=>x.g==='cardio').map(x=>x.id))){ bonus += 5; bonusNote += ' · Stride +5'; }
   const xp = r1(scale(raw, a.g, id) + bonus);
   const capNote = raw < a.rate*n ? (raw===0 ? ' (max reached)' : ' (soft cap)') : '';
   const msg = `${fmtXP(xp)} XP · ${fmtN(prev+n)} ${a.unit} ${a.label}${capNote}${bonusNote}`;
@@ -1599,7 +1645,7 @@ function orderedCats(){
   return [...o.filter(id=>ids.includes(id)), ...ids.filter(id=>!o.includes(id))].map(id=>CATS.find(c=>c.id===id));
 }
 function orderedActs(cat){
-  const o = (state.order && state.order.acts && state.order.acts[cat]) || [], ids = ACTS.filter(a=>a.cat===cat).map(a=>a.id);
+  const o = (state.order && state.order.acts && state.order.acts[cat]) || [], ids = visActs().filter(a=>a.cat===cat).map(a=>a.id);
   return [...o.filter(id=>ids.includes(id)), ...ids.filter(id=>!o.includes(id))].map(id=>A[id]);
 }
 function moveItem(kind, cat, id, dir){
@@ -1621,7 +1667,47 @@ function setTier(id, idx){
   if(id==='steps' && t.v>=10000 && state.fast && skill('hunterspace')) xp = r1(xp + 20);
   commit({id, tier:idx, xp}, a, null);
 }
-function shieldReady(){ return skill('shield') && (!state.shieldUsed || weekKey(state.shieldUsed) !== weekKey()); }
+/* ---------- sleep (v24): bedtime → wake, XP on a smooth curve ----------
+   The entry keeps a tier index (<5 · 5–6 · 6–7 · 7–9 · 9+) so buffs and skills that check "7–9h" or "under 6h" work as before. */
+const SLEEP_CURVE = [[4,-30],[5,-15],[5.5,-5],[6,5],[6.5,25],[7,50],[9,50],[9.5,40],[10,25],[10.5,20]];
+function sleepXP(h){
+  const C = SLEEP_CURVE; if(h<=C[0][0]) return C[0][1]; if(h>=C[C.length-1][0]) return C[C.length-1][1];
+  for(let i=1;i<C.length;i++){ const [x1,y1] = C[i-1], [x2,y2] = C[i]; if(h<=x2) return Math.round(y1 + (y2-y1)*(h-x1)/(x2-x1)); }
+  return 0;
+}
+const sleepTier = h => h<5 ? 0 : h<6 ? 1 : h<7 ? 2 : h<=9+1e-9 ? 3 : 4;
+const toMin = t => { const [h,m] = String(t||'').split(':').map(Number); return (h>=0 && m>=0) ? h*60+m : null; };
+function sleepHours(bed, wake){ const b = toMin(bed), w = toMin(wake); if(b==null || w==null) return null; let m = (w - b + 1440) % 1440; return m/60; }
+const fmtSleep = h => `${Math.floor(h+1e-9)}h ${pad(Math.round((h-Math.floor(h+1e-9))*60))}m`;
+function lastSleep(before=dayKey()){ for(let i=1;i<=30;i++){ const d = state.days[addDays(before,-i)]; const e = d && tierEntry(d,'sleep'); if(e && e.bed) return e; } return null; }
+function sleepBase(h){ return sleepXP(h) + (sleepTier(h)===3 && skill('restful') ? 10 : 0); }
+function logSleep(h, bed, wake){
+  if(!(h>0) || h>16){ toast('Check the times: sleep must be between 0 and 16 hours', true); return; }
+  h = Math.round(h*60)/60;
+  const a = A.sleep, d = day(), old = tierEntry(d,'sleep');
+  if(old) removeEntry(d.log.indexOf(old), true);
+  const xp = scale(sleepBase(h), a.g, 'sleep');
+  const e = {id:'sleep', tier:sleepTier(h), hrs:h, xp}; if(bed){ e.bed = bed; e.wake = wake; }
+  commit(e, a, `${fmtXP(xp)} XP · Sleep ${fmtSleep(h)}`);
+}
+function sleepModal(){
+  const prev = tierEntry(day(),'sleep') || lastSleep();
+  const bed = (prev && prev.bed) || '23:00', wake = (prev && prev.wake) || '07:00';
+  notify(`<b>How did you sleep?</b><br><span class="muted small">Bedtime last night → wake-up this morning.</span>`, {title:'SLEEP', ok:'LOG SLEEP', cancel:true,
+    extra:`<div class="sleepin"><label>BEDTIME<input type="time" id="slBed" value="${bed}"></label><span>→</span><label>WAKE<input type="time" id="slWake" value="${wake}"></label></div>
+      <div class="center" id="slPrev" style="margin:2px 0 12px">${sleepPreview(sleepHours(bed,wake))}</div>
+      <button class="btn full sm" id="slType" style="margin-bottom:10px">TYPE HOURS INSTEAD</button>`,
+    onOk:()=>{ const b = $('#slBed').value, w = $('#slWake').value, h = sleepHours(b,w); if(!(h>0)){ toast('Pick both times', true); return false; } setTimeout(()=>logSleep(h, b, w), 0); return true; }});
+}
+function sleepPreview(h){ if(!(h>0)) return '<span class="muted">—</span>'; const xp = sleepBase(h); return `<b style="font-size:1.4rem">${fmtSleep(h)}</b><br><span class="${xp<0?'bad':'good'}">${fmtXP(xp)} XP base</span>`; }
+function sleepTypeModal(){
+  notify(`How many hours did you sleep?<br><span class="muted small">e.g. 7.5 for 7h 30m</span>`, {title:'SLEEP', ok:'LOG SLEEP', cancel:true,
+    extra:`<input type="number" inputmode="decimal" step="0.25" id="slHrs" placeholder="7.5" style="margin-bottom:12px;font-size:22px;text-align:center">`,
+    onOk:()=>{ const v = parseFloat(($('#slHrs').value||'').replace(',','.')); if(!(v>0 && v<=16)) return false; setTimeout(()=>logSleep(v), 0); return true; }});
+}
+function sleepSame(){ const e = lastSleep(); if(!e) return sleepModal(); logSleep(sleepHours(e.bed, e.wake), e.bed, e.wake); }
+function shieldsThisWeek(){ let n = 0; const w = weekKey(); for(let i=0;i<7;i++){ const d = state.days[addDays(w,i)]; if(d) n += d.log.filter(e=>e.shield).length; } return n; }
+function shieldReady(){ return skill('shield') && shieldsThisWeek() < (skill('unbreakable') ? 2 : 1); }
 function logPen(id){
   const a = A[id];
   if((a.cat==='food'||a.cat==='vice') && shieldReady()){
@@ -1778,7 +1864,7 @@ function rollover(){
       }
       if(active && transcendentMet(d) && !d.transcend){
         const earnedXP = d.log.reduce((x,e)=>x+Math.max(0,e.xp),0) + (d.bonus||0);
-        d.transcend = true; d.dream = Math.round(earnedXP*.2); dream += d.dream; if(fightOn(k)) rollXP += d.dream;
+        d.transcend = true; d.dream = Math.round(earnedXP*(skill('nirvana')?.35:.2)); dream += d.dream; if(fightOn(k)) rollXP += d.dream;
       }
       if(active){
         let slipped = false;
@@ -2348,9 +2434,12 @@ return { draw: (mode, r, top, second) => { const id='av'+(UID++), R=RK[r]; retur
 /* ---------- avatar ---------- */
 /* Weapon = highest stat, panel effect = second-highest. A new stat only takes over when it leads by 2+ points (no flicker). */
 const STAT_ORDER = ['STR','AGI','VIT','INT','SEN'];
+const ARMORY_MIN = 25;
+const armoryOn = () => !!state.armory && state.stats[state.armory] >= ARMORY_MIN;
 function avatarBuild(){
   const st = state.stats, rank = k => STAT_ORDER.slice().sort((a,b)=>st[b]-st[a] || STAT_ORDER.indexOf(a)-STAT_ORDER.indexOf(b));
   const sorted = rank();
+  if(armoryOn()){ const top = state.armory, second = sorted.filter(k=>k!==top)[0]; return {top, second}; }   // v24 armory: weapon locked by choice
   let top = state.avTop && st[state.avTop]!=null ? state.avTop : sorted[0];
   if(st[sorted[0]] >= st[top] + 2) top = sorted[0];
   const rest = sorted.filter(k=>k!==top);
@@ -2390,6 +2479,305 @@ function avatarSVG(){
     cos = `<svg viewBox="-6 -4 252 336" class="avsvg avcos"><defs><filter id="cosGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g transform="translate(120 175) scale(1.15) translate(-100 -135)">${COS[state.cosmetic]||''}</g></svg>`; }
   return `<div class="av5 ${hurt?'hurt':''} ${dim?'dim':''}">${AV.draw(avMode, ri, top, second)}${cos}</div>`;
 }
+/* ---------- v24: custom activities ----------
+   Up to 10 of the player's own activities. The guide below holds recommended XP that matches the built-in tables.
+   Guide row: [keywords, section, kind, unit, rate (count) / xp (once, pen), cap, stats, "like" activity]
+   kind: c = counted (min or reps), o = once a day ✓, p = penalty (each). */
+const CUSTOM_MAX = 10;
+const CUSTOM_GUIDE = [
+  // strength & mobility
+  [['pilates'],'strength','c','min',1,30,{STR:.3,SEN:.2},'Stretching & yoga'],
+  [['foam roll','foam rolling','massage gun','mobility'],'strength','c','min',1,20,{VIT:.3,SEN:.1},'Stretching & yoga'],
+  [['crossfit','circuit','bootcamp','boot camp'],'strength','c','min',1.5,60,{STR:.4,AGI:.3},'Weightlifting'],
+  [['calisthenics','bodyweight'],'strength','c','min',1.5,60,{STR:.5,AGI:.1},'Weightlifting'],
+  [['resistance band','bands','band work','trx'],'strength','c','min',1,45,{STR:.4},'Weightlifting'],
+  [['gym','lifting','strength training','bench','deadlift'],'strength','c','min',1.5,90,{STR:.6},'Weightlifting'],
+  [['grip','gripper'],'strength','c','reps',.2,20,{STR:.3},'Squats'],
+  [['handstand'],'strength','c','min',2,20,{STR:.4,SEN:.1},'Plank'],
+  [['muscle-up','muscle up','muscleup'],'strength','c','reps',3,60,{STR:.6,AGI:.1},'Pull-ups'],
+  [['chin-up','chinup','chin up'],'strength','c','reps',2,60,{STR:.6},'Pull-ups'],
+  [['pike','pike push'],'strength','c','reps',1,60,{STR:.5},'Push-ups'],
+  [['calf raise','calf raises'],'strength','c','reps',.25,30,{STR:.3,AGI:.1},'Squats'],
+  [['step-up','step up','step ups'],'strength','c','reps',.4,40,{STR:.3,AGI:.2},'Lunges'],
+  [['russian twist','crunch','flutter kick','v-up','hollow hold'],'strength','c','reps',.5,40,{STR:.3,VIT:.1},'Sit-ups'],
+  [['side plank'],'strength','c','min',6,30,{STR:.3,SEN:.1},'Plank'],
+  [['tai chi','qigong'],'strength','c','min',1,30,{SEN:.4,VIT:.1},'Stretching & yoga'],
+  [['physio','rehab','physical therapy','pt exercises'],'strength','c','min',1,30,{VIT:.4,STR:.1},'Stretching & yoga'],
+  [['posture'],'strength','c','min',1,20,{STR:.2,VIT:.2},'Stretching & yoga'],
+  // cardio & sports
+  [['rowing','rower','erg'],'cardio','c','min',1.5,90,{AGI:.3,STR:.3},'Cardio machine'],
+  [['elliptical','stair','stairmaster','stepper'],'cardio','c','min',1.5,90,{AGI:.4,VIT:.1},'Cardio machine'],
+  [['walk','walking','rucking','ruck'],'cardio','c','min',.75,60,{AGI:.3,VIT:.2},'Hiking'],
+  [['pickleball','badminton','squash','racquetball','table tennis','ping pong','padel'],'cardio','c','min',1.5,90,{AGI:.4,STR:.1},'Sports'],
+  [['tennis','soccer','basketball','volleyball','hockey','rugby','football','lacrosse','ultimate','frisbee','handball'],'cardio','c','min',1.5,90,{AGI:.4,STR:.1},'Sports'],
+  [['golf'],'cardio','c','min',.75,90,{AGI:.2,SEN:.2},'Sports'],
+  [['baseball','softball','cricket'],'cardio','c','min',1,90,{AGI:.3,STR:.1},'Sports'],
+  [['boxing','kickboxing','muay thai','bjj','jiu','judo','karate','taekwondo','wrestling','mma','sparring'],'cardio','c','min',2,90,{AGI:.3,STR:.3},'Martial arts'],
+  [['shadowbox','heavy bag','punching bag'],'cardio','c','min',2,45,{AGI:.4,STR:.2},'HIIT'],
+  [['spin','spinning','peloton','indoor cycling'],'cardio','c','min',1.75,90,{AGI:.4,VIT:.2},'Cycling'],
+  [['mountain bike','mtb','bmx','biking','bike ride'],'cardio','c','min',1.5,90,{AGI:.4,VIT:.2},'Cycling'],
+  [['trail run','sprint','sprints','track'],'cardio','c','min',2,90,{AGI:.5,VIT:.1},'Running'],
+  [['treadmill','jog','jogging'],'cardio','c','min',2,90,{AGI:.5,VIT:.1},'Running'],
+  [['aerobics','zumba','step class','barre'],'cardio','c','min',1.5,60,{AGI:.4,SEN:.1},'Dance'],
+  [['skipping'],'cardio','c','reps',.05,75,{AGI:.5,VIT:.1},'Jump rope'],
+  [['box jump','box jumps','jump squat','broad jump'],'cardio','c','reps',.4,40,{AGI:.3,STR:.2},'Burpees'],
+  [['high knees','butt kicks','skaters','star jumps'],'cardio','c','reps',.07,30,{AGI:.4},'Jumping jacks'],
+  [['battle rope','battle ropes'],'cardio','c','min',2,30,{AGI:.3,STR:.3},'HIIT'],
+  [['surf','surfing','bodyboard','windsurf','kitesurf','wakeboard'],'cardio','c','min',1.5,90,{AGI:.4,STR:.2},'Paddling'],
+  [['rowing boat','canoe','kayak','sup','paddleboard','dragon boat'],'cardio','c','min',1.5,90,{AGI:.3,STR:.2},'Paddling'],
+  [['ski','skiing','snowboard','snowshoe','cross-country','xc ski'],'cardio','c','min',1.5,90,{AGI:.4,VIT:.1},'Snow sports'],
+  [['skate','rollerblade','roller','skateboard','ice skating'],'cardio','c','min',1.5,90,{AGI:.4},'Skating'],
+  [['horse','riding','equestrian'],'cardio','c','min',1,90,{AGI:.3,SEN:.2},'Hiking'],
+  [['parkour','obstacle','ninja'],'cardio','c','min',2,60,{AGI:.4,STR:.3},'HIIT'],
+  [['play with kids','playground','tag'],'cardio','c','min',.75,45,{AGI:.3,SEN:.2},'Dance'],
+  // mind
+  [['language','duolingo','spanish','french','italian','japanese','german','mandarin','korean'],'mind','c','min',1,45,{INT:.5,SEN:.1},'Study'],
+  [['piano','guitar','violin','drums','instrument','music practice','singing','ukulele'],'mind','c','min',1,45,{INT:.4,SEN:.2},'Study'],
+  [['coding','programming','leetcode'],'mind','c','min',1,60,{INT:.5},'Creative work'],
+  [['podcast','lecture','documentary','ted talk','audiobook'],'mind','c','min',.5,45,{INT:.4},'Reading'],
+  [['chess','sudoku','crossword','wordle','rubik','puzzle'],'mind','c','min',.5,30,{INT:.4,SEN:.1},'Puzzles'],
+  [['draw','drawing','painting','sketch','art','pottery','knitting','sewing','crochet','woodworking','crafts'],'mind','c','min',1,60,{INT:.4,SEN:.2},'Creative work'],
+  [['photography','photo','video editing','music production'],'mind','c','min',1,60,{INT:.4,SEN:.1},'Creative work'],
+  [['blog','write','writing','novel','poetry'],'mind','c','min',1,45,{INT:.4,SEN:.1},'Writing'],
+  [['news','newspaper'],'mind','c','min',.25,15,{INT:.3},'Reading'],
+  [['budget','finances','bookkeeping','taxes','admin','paperwork'],'mind','o','',10,0,{INT:.3},'Plan tomorrow'],
+  [['to-do','todo','inbox zero','weekly review','review goals','goal review'],'mind','o','',10,0,{INT:.2,SEN:.1},'Plan tomorrow'],
+  [['flashcard','anki','memorize'],'mind','c','min',1,30,{INT:.5},'Study'],
+  [['research','course','class','homework','certification'],'mind','c','min',1,45,{INT:.5,SEN:.1},'Study'],
+  [['bible','scripture','prayer','pray','devotional','church','mosque','temple'],'well','c','min',1,30,{SEN:.5},'Meditation'],
+  // wellbeing
+  [['nap','power nap'],'well','o','',10,0,{SEN:.3,VIT:.1},'Gratitude'],
+  [['gardening','garden','yard work','weeding','mowing'],'well','c','min',.75,45,{VIT:.3,SEN:.2},'Pet time'],
+  [['nature','forest','park','outdoors','sunlight','sunshine','morning light'],'well','c','min',.5,30,{SEN:.4,VIT:.1},'Pet time'],
+  [['cleaning','tidy','declutter','chores','laundry','dishes'],'well','c','min',.5,30,{VIT:.2,SEN:.2},'Social time'],
+  [['make bed','made bed','bed made'],'well','o','',5,0,{SEN:.2},'Gratitude'],
+  [['meal prep','cook','cooking','home cooked','home-cooked'],'food','o','',15,0,{VIT:.3,INT:.1},'Protein goal'],
+  [['skincare','floss','flossing','teeth'],'well','o','',5,0,{VIT:.2},'Vitamins'],
+  [['stretch before bed','bedtime routine','wind down','wind-down'],'well','o','',10,0,{SEN:.3},'Screen-free evening'],
+  [['therapy','counselling','counseling','support group'],'well','o','',20,0,{SEN:.4},'Journaling'],
+  [['call family','call mom','call dad','phone a friend','call a friend'],'well','o','',10,0,{SEN:.3,INT:.1},'Gratitude'],
+  [['date night','family time','quality time','game night'],'well','c','min',.5,30,{SEN:.3,INT:.1},'Social time'],
+  [['volunteer','volunteering','kindness','good deed','help someone'],'well','o','',15,0,{SEN:.4},'Cold shower'],
+  [['ice bath','cold plunge'],'well','o','',15,0,{VIT:.2,SEN:.2},'Cold shower'],
+  [['hot tub','steam room','bath'],'well','c','min',.5,15,{VIT:.2,SEN:.2},'Sauna'],
+  [['visualization','affirmation','affirmations','manifest'],'well','c','min',1,15,{SEN:.4},'Breathwork'],
+  [['mindful','mindfulness','body scan','yoga nidra','nsdr'],'well','c','min',2,30,{SEN:.5},'Meditation'],
+  [['reading to kids','read to kids','bedtime story'],'well','c','min',.5,30,{SEN:.3,INT:.2},'Social time'],
+  [['dog walk','walk the dog','walk dog'],'well','c','min',.5,30,{SEN:.3,AGI:.2},'Pet time'],
+  [['no phone','phone free','digital detox','offline'],'well','o','',15,0,{SEN:.3,INT:.1},'Screen-free evening'],
+  [['early bed','in bed by','bedtime on time','lights out'],'well','o','',10,0,{SEN:.3,VIT:.1},'Screen-free evening'],
+  [['wake early','early rise','5am'],'well','o','',10,0,{SEN:.2,VIT:.1},'Plan tomorrow'],
+  [['posture check','eye break','20-20-20'],'well','o','',5,0,{VIT:.2},'Vitamins'],
+  [['electrolytes','creatine','supplement','fish oil','omega'],'well','o','',5,0,{VIT:.3},'Vitamins'],
+  [['medication','meds','pill'],'well','o','',5,0,{VIT:.2},'Vitamins'],
+  // nutrition (good)
+  [['fruit','fruits'],'food','c','servings',4,16,{VIT:.4},'Vegetables'],
+  [['salad','greens','veggies','vegetable'],'food','c','servings',5,25,{VIT:.4},'Vegetables'],
+  [['no sugar','sugar free','sugar-free'],'food','o','',15,0,{VIT:.3},'Protein goal'],
+  [['calorie','calories','macros','track food','food log','food diary'],'food','o','',10,0,{VIT:.3,INT:.1},'Protein goal'],
+  [['fiber','fibre'],'food','o','',10,0,{VIT:.3},'Protein goal'],
+  [['breakfast','healthy lunch','healthy meal','clean meal'],'food','o','',10,0,{VIT:.3},'Protein goal'],
+  [['tea','green tea','herbal tea'],'food','o','',5,0,{VIT:.1,SEN:.1},'Water'],
+  [['no snacking','no snacks','no late eating','kitchen closed'],'food','o','',10,0,{VIT:.3},'Protein goal'],
+  // nutrition (bad)
+  [['energy drink','red bull','monster'],'food','p','',-15,0,{VIT:.3},'Sugary drink'],
+  [['chips','crisps','candy','chocolate','cookie','donut','ice cream','pastry'],'food','p','',-15,0,{VIT:.3},'Sweets'],
+  [['takeout','take-out','delivery','uber eats','doordash','skip the dishes'],'food','p','',-35,0,{VIT:.4},'Ordered food'],
+  [['pizza','burger','fries','fried'],'food','p','',-25,0,{VIT:.4},'Fast food'],
+  [['late night snack','midnight snack','late snack'],'food','p','',-10,0,{VIT:.3},'Sugary drink'],
+  [['overeat','overeating','binge eat','second helping'],'food','p','',-15,0,{VIT:.3},'Sweets'],
+  [['coffee after','late coffee','caffeine after'],'food','p','',-10,0,{SEN:.3},'Sugary drink'],
+  [['soda','pop','juice','milkshake'],'food','p','',-10,0,{VIT:.3},'Sugary drink'],
+  // vices
+  [['gaming','video games','video game'],'vice','p','',-10,0,{INT:.2,SEN:.2},'Doomscrolling'],
+  [['binge','netflix','tv','youtube','streaming'],'vice','p','',-10,0,{INT:.2,SEN:.2},'Doomscrolling'],
+  [['gambling','betting','casino','lottery'],'vice','p','',-20,0,{INT:.3,SEN:.2},'Alcohol'],
+  [['social media','instagram','tiktok','reddit','twitter'],'vice','p','',-15,0,{INT:.3,SEN:.3},'Doomscrolling'],
+  [['porn'],'vice','p','',-20,0,{SEN:.3,INT:.2},'Cannabis'],
+  [['snooze','snoozed','slept in','overslept'],'vice','p','',-10,0,{SEN:.2},'Doomscrolling'],
+  [['nail biting','bite nails'],'vice','p','',-5,0,{SEN:.2},'Nicotine pouch'],
+  [['shopping','impulse buy','impulse purchase'],'vice','p','',-10,0,{INT:.2},'Doomscrolling'],
+  [['procrastinat'],'vice','p','',-10,0,{INT:.3},'Doomscrolling'],
+  [['skipped workout','skip workout'],'vice','p','',-15,0,{STR:.2,AGI:.2},'Alcohol'],
+  [['cigar','hookah','shisha'],'vice','p','',-20,0,{VIT:.5,AGI:.2},'Smoking'],
+  [['beer','wine','drink','drinks','cocktail','liquor'],'vice','p','',-20,0,{VIT:.4,INT:.2},'Alcohol'],
+];
+/* No keyword match → the closest built-in activity in the chosen section and type. */
+const CUSTOM_FALLBACK = {
+  'strength|c|min':'weights', 'strength|c|reps':'pushups', 'cardio|c|min':'sports', 'cardio|c|reps':'burpees',
+  'mind|c|min':'study', 'well|c|min':'pets', 'food|c|servings':'veg', 'food|c|min':'veg', 'food|c|reps':'veg',
+  'mind|c|reps':'puzzles', 'well|c|reps':'pets', 'strength|o':'stretch', 'cardio|o':'hiking',
+  'mind|o':'plan', 'well|o':'gratitude', 'food|o':'protein', 'food|p':'sweets', 'vice|p':'scroll', 'mind|p':'scroll', 'well|p':'scroll', 'strength|p':'scroll', 'cardio|p':'scroll',
+};
+const CUSTOM_CATS = ['strength','cardio','food','mind','well','vice'];
+const CAT_G = {strength:'str', cardio:'cardio', food:'food', mind:'mind', well:'mind', vice:'vice'};
+const SIZES = {
+  min:  {S:{rate:1, cap:30}, M:{rate:1.5, cap:60}, L:{rate:2, cap:90}},
+  reps: {S:{rate:.25, cap:30}, M:{rate:.5, cap:50}, L:{rate:1, cap:60}},
+  servings: {S:{rate:3, cap:15}, M:{rate:4, cap:20}, L:{rate:5, cap:25}},
+  once: {S:10, M:20, L:30}, pen: {S:-10, M:-20, L:-30},
+};
+const visActs = () => ACTS.filter(a=>!a.custom || (state.custom||[]).some(c=>c.id===a.id && !c.deleted));
+const kindOf = c => c.good===false ? 'p' : c.type==='once' ? 'o' : 'c';
+const recFits = (dr, rec) => !!rec && rec.cat===dr.cat && rec.kind===kindOf(dr) && (rec.kind!=='c' || rec.unit===dr.unit);
+function guideMatch(name){
+  const n = ' '+String(name||'').toLowerCase().replace(/[^a-z0-9\- ]+/g,' ').replace(/\s+/g,' ').trim()+' ';
+  if(n.trim().length<2) return null;
+  let best = null, bestLen = 0;
+  CUSTOM_GUIDE.forEach(g=>g[0].forEach(k=>{ const hit = n.includes(' '+k+' ') || (k.length>=5 && n.includes(k)); if(hit && k.length>bestLen){ best = g; bestLen = k.length; } }));
+  if(!best) return null;
+  const [, cat, kind, unit, val, cap, st, like] = best;
+  return {cat, kind, unit, rate:kind==='c'?val:undefined, cap:kind==='c'?cap:undefined, xp:kind!=='c'?val:undefined, s:st, like};
+}
+function recommendFor(c){
+  const m = guideMatch(c.label);
+  if(m) return {...m, from:'guide'};
+  const kind = kindOf(c), key = `${c.cat}|${kind}${kind==='c'?'|'+(c.unit||'min'):''}`;
+  const id = CUSTOM_FALLBACK[key] || CUSTOM_FALLBACK[`${c.cat}|${kind}`]; const a = id && A[id];
+  if(!a) return null;
+  if(kind==='c') return {cat:c.cat, kind, unit:c.unit||a.unit, rate:a.rate, cap:a.cap, s:a.s, like:a.label, from:'section'};
+  return {cat:c.cat, kind, xp:a.xp, s:a.s, like:a.label, from:'section'};
+}
+const statsTxt = s => Object.keys(s||{}).sort((x,y)=>s[y]-s[x]).join(' + ');
+function recText(r){
+  if(!r) return '';
+  const val = r.kind==='c' ? `${fmtN(r.rate)} XP / ${unitOne(r.unit)}, cap ${r.cap}` : r.kind==='o' ? `${fmtXP(r.xp)} XP once a day` : `${r.xp} XP each`;
+  return `${esc((CATS.find(x=>x.id===r.cat)||{}).label||'')} · ${val} · ${statsTxt(r.s)} (like ${esc(r.like)})`;
+}
+/* turn a saved custom definition into an activity the rest of the app understands */
+function actFromCustom(c){
+  const base = {id:c.id, cat:c.cat, g:CAT_G[c.cat]||'mind', label:c.label, custom:true, noQuest:true, s:c.s||{SEN:.2}, note:'Your own activity.'};
+  if(c.good===false) return {...base, type:'pen', xp:c.xp, short:c.label.toLowerCase()};
+  if(c.type==='once') return {...base, type:'once', xp:c.xp};
+  const unit = c.unit||'min';
+  return {...base, type:'count', unit, rate:c.rate, cap:c.cap, step:unit==='min'?5:unit==='servings'?1:10};
+}
+function registerCustom(list){
+  (list||[]).forEach(c=>{
+    const a = actFromCustom(c), i = ACTS.findIndex(x=>x.id===c.id);
+    if(i>=0) ACTS[i] = a; else ACTS.push(a);
+    A[c.id] = a;
+  });
+}
+/* editor state for the "Your own activity" screen */
+let cDraft = null;
+function newDraft(){ return {id:null, label:'', cat:'well', good:true, type:'count', unit:'min', size:'M', s:{}, useRec:true}; }
+function draftValues(dr){
+  const rec = recommendFor(dr), kind = kindOf(dr);
+  if(dr.useRec && recFits(dr, rec)){
+    return kind==='c' ? {rate:rec.rate, cap:rec.cap, s: Object.keys(dr.s).length ? dr.s : rec.s} : {xp:rec.xp, s: Object.keys(dr.s).length ? dr.s : rec.s};
+  }
+  const sz = dr.size||'M';
+  if(kind==='p') return {xp:SIZES.pen[sz], s:dr.s};
+  if(kind==='o') return {xp:SIZES.once[sz], s:dr.s};
+  const t = (SIZES[dr.unit]||SIZES.min)[sz]; return {rate:t.rate, cap:t.cap, s:dr.s};
+}
+function customList(){
+  const L = (state.custom||[]).filter(c=>!c.deleted);
+  return `${L.map(c=>{ const a = A[c.id]; return `<div class="titlerow"><div><b>${esc(c.label)}</b><div class="small muted">${esc((CATS.find(x=>x.id===c.cat)||{}).label||'')} · ${actSummary(a)}${on(c.id)?'':' · off'}</div></div><button class="btn sm" data-cedit="${c.id}">EDIT</button></div>`; }).join('')}
+    <button class="btn full sm" id="cAdd" style="margin-top:8px" ${L.length>=CUSTOM_MAX?'disabled':''}>+ ADD YOUR OWN (${L.length}/${CUSTOM_MAX})</button>`;
+}
+function vCustom(){
+  const dr = cDraft || (cDraft = newDraft()), kind = kindOf(dr), rec = recommendFor(dr), v = draftValues(dr);
+  const usingRec = dr.useRec && recFits(dr, rec);
+  const seg = (key, opts, cur) => `<div class="seg" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(([val,lab])=>`<button class="btn ${String(cur)===String(val)?'on':''}" data-cd="${key}|${val}">${lab}</button>`).join('')}</div>`;
+  const statBtns = STAT_ORDER.map(k=>`<button class="btn sm ${dr.s[k]?'on':''}" data-cd="stat|${k}">${k}</button>`).join('');
+  const preview = kind==='c' ? `${fmtN(v.rate)} XP per ${unitOne(dr.unit)} · soft cap ${v.cap} XP (${fmtN(Math.round(v.cap/v.rate))} ${dr.unit})` : kind==='o' ? `${fmtXP(v.xp)} XP once a day` : `${v.xp} XP each time`;
+  return `<div class="panel"><span class="ptitle">${dr.id?'EDIT ACTIVITY':'YOUR OWN ACTIVITY'}</span>
+    <div class="row between" style="margin-bottom:10px"><button class="btn sm" data-goto="settings">← CANCEL</button><span class="tiny muted">Stays out of the Daily Quest</span></div>
+    <h3 style="margin-top:4px">NAME</h3>
+    <input type="text" id="cName" value="${esc(dr.label)}" maxlength="24" placeholder="e.g. Pickleball, Piano, Energy drink" autocomplete="off">
+    <div id="cRec" class="recbox">${recBox(dr, rec, usingRec)}</div>
+    <h3>SECTION</h3>
+    <select id="cCat">${CUSTOM_CATS.map(c=>`<option value="${c}" ${dr.cat===c?'selected':''}>${esc(CATS.find(x=>x.id===c).label)}</option>`).join('')}</select>
+    <h3>GOOD OR BAD</h3>${seg('good', [['1','GOOD · earns XP'],['0','BAD · costs XP']], dr.good?1:0)}
+    ${dr.good?`<h3>TYPE</h3>${seg('type', [['count','COUNTED'],['once','ONCE A DAY ✓']], dr.type)}`:''}
+    ${dr.good && dr.type==='count'?`<h3>COUNT IN</h3>${seg('unit', [['min','MINUTES'],['reps','REPS'],['servings','SERVINGS']], dr.unit)}`:''}
+    <h3>SIZE</h3>${seg('size', [['R','RECOMMENDED'],['S','SMALL'],['M','MEDIUM'],['L','LARGE']], usingRec?'R':dr.size)}
+    <div class="tiny muted" style="margin-top:4px">${kind==='c'?(dr.unit==='min'?'Small 1 · Medium 1.5 · Large 2 XP per minute (caps 30 / 60 / 90)':dr.unit==='reps'?'Small 0.25 · Medium 0.5 · Large 1 XP per rep (caps 30 / 50 / 60)':'Small 3 · Medium 4 · Large 5 XP per serving'):kind==='o'?'Small +10 · Medium +20 · Large +30 XP':'Small −10 · Medium −20 · Large −30 XP'}</div>
+    <h3>STATS (PICK 1 OR 2)</h3><div class="ctrlrow">${statBtns}</div>
+    <div class="tiny muted">${Object.keys(dr.s).length?'':usingRec?`Using the recommended stats: ${statsTxt(v.s)}`:'Pick at least one stat.'}</div>
+    <div class="panel" style="margin:14px 0 0;padding:12px"><div class="tiny muted" style="letter-spacing:.14em">IT WILL GIVE</div><b>${preview}</b><div class="small muted">${statsTxt(v.s)||'—'}</div></div>
+    <button class="btn full" id="cSave" style="margin-top:14px">${dr.id?'SAVE CHANGES':'ADD ACTIVITY'}</button>
+    ${dr.id?`<button class="btn red full sm" id="cDel" style="margin-top:10px">DELETE</button><div class="tiny muted center" style="margin-top:6px">Past logs keep their XP. Changes apply to new logs only.</div>`:''}
+  </div>`;
+}
+function recBox(dr, rec, usingRec){
+  if(!dr.label.trim()) return '<span class="tiny muted">Type a name to get a recommendation that matches the built-in activities.</span>';
+  if(!rec) return '<span class="tiny muted">No recommendation for this section yet. Pick a size.</span>';
+  const fits = recFits(dr, {...rec, cat:dr.cat}), moves = rec.cat!==dr.cat;
+  const head = rec.from==='guide' ? 'RECOMMENDED' : `NO MATCH · CLOSEST IN ${esc((CATS.find(x=>x.id===dr.cat)||{}).label||'')}`;
+  return `<div class="tiny" style="letter-spacing:.14em;color:var(--gold)">${head}</div><div class="small">${recText(rec)}</div>
+    ${usingRec ? '<div class="tiny good">Using it ✓</div>' : `<button class="btn sm" id="cUseRec" style="margin-top:6px">USE IT${moves?` · MOVES TO ${esc((CATS.find(x=>x.id===rec.cat)||{}).label||'')}`:fits?'':' · SWITCHES TYPE'}</button>`}`;
+}
+function applyRec(){
+  const dr = cDraft, rec = recommendFor(dr); if(!rec) return;
+  dr.cat = rec.cat; dr.good = rec.kind!=='p'; dr.type = rec.kind==='o' ? 'once' : 'count'; if(rec.kind==='c') dr.unit = rec.unit; dr.useRec = true; dr.s = {};
+}
+function saveCustom(){
+  const dr = cDraft; dr.label = ($('#cName').value||'').trim().slice(0,24);
+  if(!dr.label){ toast('Give it a name', true); return; }
+  const v = draftValues(dr); if(!Object.keys(v.s||{}).length){ toast('Pick at least one stat', true); return; }
+  const list = state.custom = state.custom||[];
+  if(!dr.id && list.filter(c=>!c.deleted).length>=CUSTOM_MAX){ toast(`You can have up to ${CUSTOM_MAX}`, true); return; }
+  if(visActs().some(a=>a.label.toLowerCase()===dr.label.toLowerCase() && a.id!==dr.id)){ toast('An activity with that name already exists', true); return; }
+  const kind = kindOf(dr);
+  const c = {id: dr.id || ('c_'+Date.now().toString(36)), label:dr.label, cat:dr.cat, good:kind!=='p', type:kind==='o'?'once':kind==='p'?'pen':'count',
+    s:v.s, size:dr.useRec?'R':dr.size};
+  if(kind==='c'){ c.unit = dr.unit; c.rate = v.rate; c.cap = v.cap; } else c.xp = v.xp;
+  const i = list.findIndex(x=>x.id===c.id); if(i>=0) list[i] = c; else list.push(c);
+  registerCustom([c]);
+  if(i<0){ state.enabled[c.id] = true; state.enabledAt = state.enabledAt||{}; state.enabledAt[c.id] = dayKey(); }
+  cDraft = null; state.open = state.open||{}; state.open.st_acts = true; tab = 'settings'; save(); render(); window.scrollTo(0,0);
+  toast(i>=0 ? `${c.label} updated` : `${c.label} added · find it in the ${(CATS.find(x=>x.id===c.cat)||{}).label} section`);
+}
+function deleteCustom(){
+  const dr = cDraft; if(!dr || !dr.id) return;
+  notify(`Delete <b>${esc(dr.label)}</b>?<br><span class="muted small">It disappears from the Log. Past logs and their XP stay.</span>`, {title:'DELETE', red:true, ok:'DELETE', cancel:true, onOk:()=>{
+    const c = (state.custom||[]).find(x=>x.id===dr.id); if(c){ c.deleted = true; state.enabled[c.id] = false; }
+    cDraft = null; tab = 'settings'; save(); toast('Deleted'); return true; }});
+}
+function editCustom(id){
+  const c = (state.custom||[]).find(x=>x.id===id); if(!c) return;
+  cDraft = {id:c.id, label:c.label, cat:c.cat, good:c.good!==false, type:c.type==='once'?'once':'count', unit:c.unit||'min', size:c.size==='R'?'M':(c.size||'M'), s:{...c.s}, useRec:c.size==='R'};
+  if(cDraft.useRec) cDraft.s = {};   // recommended stats come from the guide unless picked by hand
+  if(c.size==='R'){ const r = recommendFor(cDraft); if(!r || JSON.stringify(r.s)!==JSON.stringify(c.s)) cDraft.s = {...c.s}; }
+  tab = 'custom'; render(); window.scrollTo(0,0);
+}
+function customClick(b, ds){
+  if(ds.cedit){ editCustom(ds.cedit); return true; }
+  if(ds.cd){ const dr = cDraft; if(!dr) return true; const [k,v] = ds.cd.split('|');
+    dr.label = ($('#cName')||{}).value ?? dr.label;
+    if(k==='good'){ dr.good = v==='1'; }
+    else if(k==='type') dr.type = v;
+    else if(k==='unit') dr.unit = v;
+    else if(k==='size'){ if(v==='R') applyRec(); else { dr.size = v; dr.useRec = false; } }
+    else if(k==='stat'){ const n = Object.keys(dr.s).length;
+      if(dr.s[v]) delete dr.s[v]; else if(n<2) dr.s[v] = 1; else { toast('Pick up to 2 stats', true); return true; }
+      const ks = Object.keys(dr.s); dr.s = ks.length===1 ? {[ks[0]]:.5} : ks.length===2 ? {[ks[0]]:.3, [ks[1]]:.2} : {}; }
+    render(); return true; }
+  switch(b.id){
+    case 'cAdd': cDraft = newDraft(); tab = 'custom'; render(); window.scrollTo(0,0); return true;
+    case 'cUseRec': cDraft.label = ($('#cName')||{}).value ?? cDraft.label; applyRec(); render(); return true;
+    case 'cSave': saveCustom(); return true;
+    case 'cDel': deleteCustom(); return true;
+  }
+  return false;
+}
+/* live recommendation while typing the name (no full re-render so the keyboard stays open) */
+document.addEventListener('input', ev=>{
+  if(!ev.target || ev.target.id!=='cName' || !cDraft) return;
+  cDraft.label = ev.target.value;
+  const rec = recommendFor(cDraft), usingRec = cDraft.useRec && recFits(cDraft, rec);
+  const box = $('#cRec'); if(box) box.innerHTML = recBox(cDraft, rec, usingRec);
+});
+document.addEventListener('change', ev=>{
+  if(!ev.target || ev.target.id!=='cCat' || !cDraft) return;
+  cDraft.label = ($('#cName')||{}).value ?? cDraft.label; cDraft.cat = ev.target.value;
+  if(cDraft.cat==='vice') cDraft.good = false;
+  render();
+});
+
 /* ---------- views ---------- */
 let tab = 'status';
 function render(){
@@ -2401,7 +2789,7 @@ function render(){
   });
   const gear = ['status','quests','records','codex'].includes(tab) ? '<button class="gear" data-goto="settings" aria-label="Settings">⚙</button>' : '';
   $('#view').classList.toggle('hasgear', !!gear);
-  $('#view').innerHTML = gear + ({status:vStatus, quests:vQuests, log:vLog, records:vRecords, setup:vSetup, arrange:vArrange, codex:vCodex, settings:vSettings})[tab]();
+  $('#view').innerHTML = gear + ({status:vStatus, quests:vQuests, log:vLog, records:vRecords, setup:vSetup, arrange:vArrange, codex:vCodex, settings:vSettings, custom:vCustom})[tab]();
 }
 
 function vStatus(){
@@ -2585,12 +2973,18 @@ function vLog(){
       <div class="xbtns"><button class="btn pm" data-wt="-1" ${shown==null?'disabled':''}>−</button><button class="btn" data-wtsave="1" ${shown==null?'disabled':''}>${e&&!dirty?'LOGGED ✓':e?'UPDATE':'LOG'}</button><button class="btn pm" data-wt="1" ${shown==null?'disabled':''}>+</button></div>
       <button class="btn full sm" data-wtset="1" style="margin-top:8px">TYPE A NUMBER</button></div>`;
   };
-  const rowFor = a => a.type==='count' ? countRow(a) : a.type==='once' ? onceRow(a) : a.type==='pen' ? penRow(a)
+  const sleepPanel = () => { const e = tierEntry(d,'sleep'), prev = lastSleep();
+    return e ? `<div class="xrow"><div class="xtop"><b>Sleep</b><span class="xval">${e.hrs!=null?fmtSleep(e.hrs):A.sleep.tiers[e.tier].l} · <span class="${e.xp<0?'bad':'good'}">${fmtXP(e.xp)} XP</span></span></div>
+        ${e.bed?`<div class="xsub">${e.bed} → ${e.wake}</div>`:''}<div class="xbtns two"><button class="btn" id="slClear">CLEAR</button><button class="btn" id="slEdit">EDIT</button></div></div>`
+      : `<div class="xsub" style="margin:12px 0 8px">Best: 7–9h (+50 XP). XP rises and falls smoothly around it.</div>
+        <button class="btn full" id="slEdit" style="height:48px">LOG SLEEP · BEDTIME → WAKE</button>
+        <div class="xbtns two" style="margin-top:8px"><button class="btn sm" id="slSame" ${prev?'':'disabled'}>SAME AS LAST NIGHT${prev?` · ${prev.bed}→${prev.wake}`:''}</button><button class="btn sm" id="slType">TYPE HOURS</button></div>`; };
+  const rowFor = a => a.id==='sleep' ? sleepPanel() : a.type==='count' ? countRow(a) : a.type==='once' ? onceRow(a) : a.type==='pen' ? penRow(a)
     : a.type==='tier' ? `<div class="xsub" style="margin:12px 0 8px">Tap the tier you reached. Tap it again to clear.</div>${tierButtons(a.id)}`
     : a.type==='fast' ? fastPanel() : a.type==='weight' ? weightPanel() : '';
   const metaFor = (c, acts) => {
     if(c.id==='fast') return state.fast ? `fasting ${fmtHM(fastHours())}` : (d.log.some(e=>e.id==='fast') ? 'done today' : '');
-    if(c.id==='steps' || c.id==='sleep'){ const e = tierEntry(d, acts[0].id); return e ? `${acts[0].tiers[e.tier].l} · ${fmtXP(e.xp)} XP` : 'not logged'; }
+    if(c.id==='steps' || c.id==='sleep'){ const e = tierEntry(d, acts[0].id); return e ? `${e.hrs!=null?fmtSleep(e.hrs):acts[0].tiers[e.tier].l} · ${fmtXP(e.xp)} XP` : 'not logged'; }
     if(c.id==='weight'){ const e = wtEntry(d); return e ? `${fmtW(e.kg)} · ${fmtXP(e.xp)} XP` : 'not logged'; }
     const es = d.log.filter(e=>acts.some(a=>a.id===e.id));
     if(!es.length) return '';
@@ -2600,15 +2994,21 @@ function vLog(){
   // once-a-day items move to DONE TODAY when done (sleep, weight, fasting once started, once-a-day checkmarks); steps stay put
   const isDone = a => a.type==='once' ? count(d,a.id)>0 : a.id==='sleep' ? !!tierEntry(d,'sleep') : a.id==='weight' ? !!wtEntry(d) : a.id==='fast' ? (!!state.fast || d.log.some(e=>e.id==='fast')) : false;
   const done = [];
+  const recent = recentIds();
   const body = orderedCats().map(c=>{
     const all = orderedActs(c.id).filter(a=>on(a.id));
     all.filter(isDone).forEach(a=>done.push({a, c}));
     const acts = all.filter(a=>!isDone(a)); if(!acts.length) return '';     // empty sections stay hidden
-    return section(c.id, c.label, metaFor(c, acts), acts.map(rowFor).join(''));
+    // "show only recently logged": fold activities not logged in 14 days (and switched on 14+ days ago) behind "+ n more"
+    const fold = state.recentOnly && daysBetween(state.createdAt, dayKey())>=RECENT_DAYS ? acts.filter(a=>['count','once','pen'].includes(a.type) && !recent.has(a.id) && !(units(d,a.id)||count(d,a.id)) && !(state.enabledAt && state.enabledAt[a.id] && daysBetween(state.enabledAt[a.id], dayKey())<RECENT_DAYS)) : [];
+    const shown = acts.filter(a=>!fold.includes(a)), more = moreOpen[c.id];
+    const foldHtml = fold.length ? (more ? fold.map(rowFor).join('') + `<button class="btn full sm" data-more="${c.id}" style="margin-top:10px">SHOW FEWER</button>`
+      : `<button class="btn full sm" data-more="${c.id}" style="margin-top:10px">+ ${fold.length} MORE <span class="muted">· not logged in ${RECENT_DAYS} days</span></button>`) : '';
+    return section(c.id, c.label, metaFor(c, acts), shown.map(rowFor).join('') + foldHtml);
   }).join('');
   const logHtml = d.log.length ? d.log.map((e,i)=>({e,i})).reverse().map(({e,i})=>{
       const t = new Date(e.t), a = A[e.id];
-      const what = !a ? esc(e.id) : e.n ? `${fmtN(e.n)} ${a.unit} ${esc(a.label.toLowerCase())}` : e.tier!==undefined ? `${esc(a.label)}: ${a.tiers[e.tier].l}` : e.id==='fast' ? `Fast: ${fmtHM(e.hours)}` : e.id==='weight' ? `Weight: ${fmtW(e.kg)}` : esc(a.label);
+      const what = !a ? esc(e.id) : e.n ? `${fmtN(e.n)} ${a.unit} ${esc(a.label.toLowerCase())}` : e.hrs!=null ? `Sleep: ${fmtSleep(e.hrs)}` : e.tier!==undefined ? `${esc(a.label)}: ${a.tiers[e.tier].l}` : e.id==='fast' ? `Fast: ${fmtHM(e.hours)}` : e.id==='weight' ? `Weight: ${fmtW(e.kg)}` : esc(a.label);
       return `<div class="logitem"><div><span class="tm">${pad(t.getHours())}:${pad(t.getMinutes())}</span>${what}${e.shield?' <span class="good tiny">SHIELDED</span>':''}</div>
       <div class="row"><span class="${e.xp<0?'bad':'good'} small">${fmtXP(e.xp)}</span><button class="x-btn" data-undo="${i}">UNDO</button></div></div>`;}).join('')
     : '<div class="muted center small" style="padding-top:12px">Nothing logged yet today.</div>';
@@ -2616,7 +3016,41 @@ function vLog(){
   const doneHtml = done.map(({a,c})=>`${a.type==='once' ? '' : `<div class="dlabel">${esc(a.id==='fast'?'FASTING':c.label)}${a.id==='fast'&&state.fast?' <span class="gold">· RUNNING</span>':''}</div>`}${rowFor(a)}`).join('')
     + `<div class="dlabel" style="margin-top:16px">TODAY'S LOG · ${d.log.length} entr${d.log.length===1?'y':'ies'}</div>${logHtml}`;
   const doneMeta = `${done.length} · ${done.length?`<span class="${doneXP<0?'bad':'good'}">${fmtXP(doneXP)} XP</span>`:'nothing yet'}`;
-  return logBanner() + body + section('donetoday', 'DONE TODAY', doneMeta, doneHtml);
+  return logBanner() + todayCard(d, isDone) + body + section('donetoday', 'DONE TODAY', doneMeta, doneHtml);
+}
+/* ---------- v24: TODAY card (once-a-day items) + "recently logged" folding ---------- */
+const RECENT_DAYS = 14;
+const moreOpen = {};          // per-section "+ n more" (this session only)
+let skipOpen = false;
+function recentIds(){ const ids = new Set(); for(let i=0;i<RECENT_DAYS;i++){ const d = state.days[addDays(dayKey(),-i)]; if(d) d.log.forEach(e=>ids.add(e.id)); } return ids; }
+function todayItems(){
+  const L = [];
+  if(on('sleep')) L.push('sleep'); if(on('weight')) L.push('weight'); if(on('steps')) L.push('steps'); if(on('fast')) L.push('fast'); if(on('water')) L.push('water');
+  orderedCats().forEach(c=>orderedActs(c.id).forEach(a=>{ if(a.type==='once' && on(a.id)) L.push(a.id); }));
+  return L;
+}
+function todayCard(d, isDone){
+  const items = todayItems(); if(!items.length) return '';
+  const skip = d.skip || {};
+  const doneOf = id => id==='steps' ? !!tierEntry(d,'steps') : id==='water' ? units(d,'water')>=8 : isDone(A[id]);
+  const doneN = items.filter(doneOf).length, skipped = items.filter(id=>!doneOf(id) && skip[id]), pend = items.filter(id=>!doneOf(id) && !skip[id]);
+  if(!pend.length && !skipped.length) return '';
+  const row = id => { const a = A[id]; let sub = '', btn = '';
+    if(id==='sleep'){ sub = 'bedtime → wake'; btn = `<button class="btn sm" id="slEdit">LOG</button>`; }
+    else if(id==='weight'){ const lw = lastWeight(); sub = lw!=null ? `last: ${fmtW(lw)}` : 'weigh in'; btn = `<button class="btn sm" data-wtset="1">LOG</button>`; }
+    else if(id==='steps'){ sub = 'pick your tier'; btn = `<button class="btn sm" id="tdSteps">LOG</button>`; }
+    else if(id==='fast'){ sub = 'start a fast'; btn = `<button class="btn sm" id="fastStart">START</button>`; }
+    else if(id==='water'){ sub = `${fmtN(units(d,'water'))} / 8 glasses`; btn = `<button class="btn sm" data-add="water" data-n="1">+1</button>`; }
+    else { sub = `${fmtXP(a.xp)} XP`; btn = `<button class="btn sm" data-once="${id}">DONE</button>`; }
+    return `<div class="tdrow"><div><b>${esc(a.label)}</b><div class="tiny muted">${sub}</div></div>${btn}<button class="x-btn" data-skip="${id}" aria-label="Skip ${esc(a.label)} today">✕</button></div>`; };
+  const cleared = doneN + skipped.length;
+  const skipHtml = skipped.length ? `<button class="tdskip" id="tdSkips">Skipped today (${skipped.length}) ${skipOpen?'▲':'▼'}</button>${skipOpen?skipped.map(id=>`<div class="tdrow muted"><div><b>${esc(A[id].label)}</b><div class="tiny">skipped · no XP, no penalty</div></div><button class="btn sm" data-unskip="${id}">BRING BACK</button></div>`).join(''):''}` : '';
+  return `<div class="panel today"><span class="ptitle">TODAY</span>
+    <div class="row between small" style="margin-bottom:6px"><span class="muted">Once-a-day items</span><b>${cleared} / ${items.length}${skipped.length?` <span class="muted">· ${skipped.length} skipped</span>`:''}</b></div>
+    ${pend.length ? pend.map(row).join('') : '<div class="center small good" style="padding:6px 0">All clear for today ✓</div>'}${skipHtml}</div>`;
+}
+function stepsModal(){
+  notify(`How many steps today?`, {title:'STEPS', ok:'CLOSE', extra:`<div style="margin-bottom:12px">${tierButtons('steps')}</div>`});
 }
 function showRateInfo(){
   const b = tempBreakdown('all'), perm = permMods().filter(m=>m.scope==='all'), other = tempMods().filter(m=>m.scope!=='all' && m.pct);
@@ -2656,7 +3090,7 @@ const BUFF_INFO = [
 ];
 function skillRow(k, tierLabel){
   const has = skill(k.id), need = skillNeed(k);
-  return `<div class="skill ${has?'on':'locked'} ${!has&&need<=5?'close':''} ${k.cap||k.kind==='capstone'?'capst':''}" style="${!has&&need<=5?'opacity:.9':''}">
+  return `<div class="skill ${has?'on':'locked'} ${!has&&need<=5?'close':''} ${k.cap||k.kind==='capstone'||k.kind==='grand'?'capst':''}" style="${!has&&need<=5?'opacity:.9':''}">
     <div><div class="sn">${tierLabel?`<span class="tier">${tierLabel}</span>`:''}${esc(k.name)}${k.id==='shield'&&has?(shieldReady()?' <span class="good tiny">READY</span>':' <span class="muted tiny">RECHARGING</span>'):''}</div><div class="small muted">${esc(k.desc)}</div></div>
     <div class="req ${has?'good':''}">${has?'UNLOCKED':`${reqText(k)}<br><span class="tiny">${need} pt${need===1?'':'s'} away</span>`}</div></div>`;
 }
@@ -2667,7 +3101,8 @@ function vCodex(){
     ${Object.keys(PATHS).map(st=>`<div class="cxh">${PATHS[st]}<span>${st} ${fmt1(state.stats[st])}</span></div>${SKILLS.filter(k=>k.path===st).map(k=>skillRow(k, k.req[st])).join('')}`).join('')}
     <div class="cxh">HYBRIDS<span>both stats 40</span></div>${SKILLS.filter(k=>k.kind==='hybrid').map(k=>skillRow(k)).join('')}
     <div class="cxh">TRIPLES<span>all three 50</span></div>${SKILLS.filter(k=>k.kind==='triple').map(k=>skillRow(k)).join('')}
-    <div class="cxh">CAPSTONE<span>all five 70</span></div>${SKILLS.filter(k=>k.kind==='capstone').map(k=>skillRow(k)).join('')}`;
+    <div class="cxh">CAPSTONE<span>all five 70</span></div>${SKILLS.filter(k=>k.kind==='capstone').map(k=>skillRow(k)).join('')}
+    <div class="cxh">GRAND CAPSTONE<span>all five 100</span></div>${SKILLS.filter(k=>k.kind==='grand').map(k=>skillRow(k)).join('')}`;
   const buffs = `<div class="cxp"><b>Buffs</b> add together with diminishing returns: the first <b>+30%</b> counts in full, +30–70% counts at half, and anything above +70% at a quarter, so every buff still helps. <b>Debuffs</b> then subtract in full (total never below −75%). Permanent bonuses (rank, stat perks and some skills) apply on top. Tap the XP rate on the Log for today's breakdown. Highlighted effects are active now.</div>
     <div class="cxh">BUFFS</div>${BUFF_INFO.filter(b=>b.t==='buff').map(b=>`<div class="cxrow ${active.some(n=>n.startsWith(b.n))?'act':''}"><div><b class="good">${esc(b.n)}</b><div class="small muted">${esc(b.when)}</div></div><div class="r good">${esc(b.eff)}</div></div>`).join('')}
     <div class="cxh">DEBUFFS</div>${BUFF_INFO.filter(b=>b.t==='debuff').map(b=>`<div class="cxrow ${active.some(n=>n.startsWith(b.n))?'act':''}"><div><b class="bad">${esc(b.n)}</b><div class="small muted">${esc(b.when)}</div></div><div class="r bad">${esc(b.eff)}</div></div>`).join('')}
@@ -2675,12 +3110,14 @@ function vCodex(){
     <div class="cxp"><b>Movement</b> is the plain XP your <b>steps</b> and <b>exercises</b> are worth, before any buffs, debuffs, perks or skill bonuses. If yesterday's movement was under <b>${MOVE_MIN}</b>, you start today with <b>Couch Potato</b> (−5% all XP). Today's movement protects tomorrow.<br><br>
     <b>Counts:</b> your step tier (5k = 10 · 7.5k = 20 · 10k = 35 · 12.5k = 45 · 15k+ = 55) and every activity in <b>Strength & Mobility</b> and <b>Cardio & Sports</b> at its normal rate (past the soft cap at the reduced rate).<br>
     <b>Doesn't count:</b> Mind, Wellbeing, Nutrition, sleep, fasting, water and weight.<br><br>
-    <b>Any one of these is enough:</b> 25 push-ups · 50 squats, sit-ups or lunges · 13 pull-ups · 17 burpees or dips · 125 jumping jacks · ~310 jump rope jumps · ~4 min plank · ~2 min 50 sec dead hang · 13 min running · 17 min cycling or weightlifting · 10k steps.<br>
+    <b>Any one of these is enough:</b> 25 push-ups · 50 squats, sit-ups or lunges · 13 pull-ups · 17 dips · ~63 burpees · ~360 jumping jacks · 500 jump rope jumps · ~4 min plank · ~2 min 50 sec dead hang · 13 min running · 17 min cycling or weightlifting · 10k steps.<br>
     <b>Mixes add up:</b> 10 push-ups + 20 squats + a 1-min plank = 26.<br>
     <span class="muted small">Transcendent stops it carrying over to the next day.</span></div>
     <div class="cxp tiny">Skill effects (Titan, Deep Work, Fortified, etc.) are explained in the Skill Tree.</div>`;
   const xp = `<div class="cxp"><b>Soft cap:</b> each counted activity earns full XP up to its soft cap. Past it, extra reps earn <b>20%</b> (35% with Overdrive). <b>Hard ceiling:</b> at 2× the soft cap that activity stops earning for the day.<br><br><b>Example:</b> push-ups earn 1 XP each up to 60 XP (60 reps). Reps 61+ earn 0.2 XP each, until push-ups reach 120 XP for the day.</div>
-    ${orderedCats().map(c=>`<div class="cxh">${c.label}</div>${orderedActs(c.id).map(a=>`<div class="cxrow"><div><b>${esc(a.label)}</b>${a.note?`<div class="small" style="color:#c9dbec">${esc(a.note)}</div>`:''}${a.type==='count'?`<div class="small muted">soft cap ${fmtN(capOf(a,true))} XP (${fmtN(capOf(a,true)/a.rate)} ${a.unit}) · ceiling ${fmtN(capOf(a,true)*2)} XP</div>`:''}</div><div class="r ${a.xp<0?'bad':''}">${actSummary(a)}</div></div>`).join('')}`).join('')}
+    ${orderedCats().map(c=>`<div class="cxh">${c.label}</div>${orderedActs(c.id).map(a=>`<div class="cxrow"><div><b>${esc(a.label)}</b>${a.custom?' <span class="tag">YOURS</span>':''}${a.note?`<div class="small" style="color:#c9dbec">${esc(a.note)}</div>`:''}${a.type==='count'?`<div class="small muted">soft cap ${fmtN(capOf(a,true))} XP (${fmtN(capOf(a,true)/a.rate)} ${a.unit}) · ceiling ${fmtN(capOf(a,true)*2)} XP</div>`:''}</div><div class="r ${a.xp<0?'bad':''}">${actSummary(a)}</div></div>`).join('')}`).join('')}
+    <div class="cxp"><b>Your own activities</b> (⚙ Settings → Activities) are marked YOURS. They use the recommended rates or the size you picked, count toward movement if they're in Strength or Cardio, and stay out of the Daily Quest.</div>
+    <div class="cxp"><b>Sleep</b> is logged as bedtime → wake. XP follows a smooth curve: best at 7–9h (+50), then rising or falling gradually on either side. Buffs and skills that need "7–9h" count from 7:00 to 9:00 hours; Fatigued is under 6h.</div>
     <div class="cxp">Bad choices lose XP and can lower stats. Missing the Daily Quest costs ${QUEST_MISS_XP} XP and issues a Penalty Quest.</div>`;
   const ranks = `<div class="cxp">Each level needs <b>100 + 40 × level</b> XP. Every level gives +${LEVEL_POINTS} stat points. Reaching a new rank gives +${RANK_POINTS} stat points, +${RANK_XP_BONUS}% XP for good, a free respec, a new title, a new color theme and an avatar upgrade.</div>
     ${RANKS.map((r,i)=>`<div class="cxrow ${rankIdx(state.level)===i?'act':''}"><div><b style="color:rgb(${r.rgb})">${r.r}-Rank</b> · ${esc(r.name)}</div><div class="r">Level ${r.L} · +${i*RANK_XP_BONUS}% XP</div></div>`).join('')}
@@ -2700,7 +3137,7 @@ function vCodex(){
       <b>Win:</b> XP and stat points (growing each boss), <b>Victor's Spirit</b> (+10% all XP for 3 days), a trophy, and every 10th boss gives a title and an avatar cosmetic.<br>
       <b>Overkill:</b> after a win the fight keeps going until its last day. Reach <b>${Math.round(OVERKILL_AT*100)}%</b> of the boss's HP in damage for <b>+${Math.round(OVERKILL_BONUS*100)}%</b> of its XP reward and an Overkill mark on its trophy.<br>
       <b>Rumour:</b> somewhere early in the chapters waits a boss with no name.<br>
-      <b>HP:</b> fixed per boss. Boss #1 has ${fmtN(bossInfo(1).hp)} HP; each one has about 3.5% more; chapter bosses have 1.5×.</div>`);
+      <b>HP:</b> fixed per boss. Boss #1 has ${fmtN(bossInfo(1).hp)} HP; each one has about 3.5% more up to boss #50, then 1% more per boss; chapter bosses have 1.5×.</div>`);
 }
 function vArrange(){
   return `<div class="panel"><span class="ptitle">ARRANGE LOG</span>
@@ -2716,6 +3153,7 @@ function vArrange(){
 
 function actSummary(a){
   if(a.type==='count') return `${a.rateText || `${fmtN(a.rate)} XP / ${unitOne(a.unit)}`} · soft cap ${a.cap} XP`;
+  if(a.id==='sleep') return `${SLEEP_CURVE.filter((_,i)=>[0,1,3,5,6,8,9].includes(i)).map(([h,x],i,arr)=>`${i===arr.length-1?h+'h+':i===0?'≤'+h+'h':h+'h'} ${fmtXP(x)}`).join(' · ')}`;
   if(a.type==='tier') return a.tiers.map(t=>`${t.l} ${fmtXP(t.xp)}`).join(' · ');
   if(a.type==='fast') return a.tiers.map(t=>`${t.h}h +${t.xp}`).join(' · ');
   if(a.type==='once') return `+${a.xp} XP once a day`;
@@ -2747,7 +3185,8 @@ function periodKeys(n, offset=0){
 const dayBonus = d => (d.bonus||0) + (d.cleanXP||0) + (d.dream||0) + (d.extraXP||0);
 const dayNet = d => d ? d.xp + dayBonus(d) - (d.pen||0) : 0;
 const dayGain = d => d ? d.log.reduce((a,e)=>a+Math.max(0,e.xp),0) + dayBonus(d) : 0;
-const SLEEP_HRS = {4:4.5, 5:5.5, 6:6.5, 7:8, 9:9.5};
+const SLEEP_HRS = {4:4.5, 5:5.5, 6:6.5, 7:8, 9:9.5};   // old tier logs: midpoint hours
+const sleepHrsOf = d => { const e = tierEntry(d,'sleep'); return !e ? null : e.hrs!=null ? e.hrs : (SLEEP_HRS[A.sleep.tiers[e.tier].v] || null); };
 function dashStats(ks){
   const D = ks.map(k=>state.days[k]), t = dayKey(), n = ks.length || 1;
   const o = {days:ks.length};
@@ -2759,7 +3198,7 @@ function dashStats(ks){
   const sumCat = (cat, sign) => D.reduce((a,d)=>a+(d?d.log.filter(e=>A[e.id]&&[].concat(cat).includes(A[e.id].cat)).reduce((x,e)=>x+(sign>0?Math.max(0,e.xp):Math.min(0,e.xp)),0):0),0);
   o.src = {exercise:sumCat(EX_CATS,1), steps:sumCat('steps',1), mind:sumCat(MIND_CATS,1), sleep:sumCat('sleep',1), fast:sumCat('fast',1), bonus:D.reduce((a,d)=>a+(d?dayBonus(d):0),0)};
   o.loss = {food:Math.abs(sumCat('food',-1)), vice:Math.abs(sumCat('vice',-1)), sleep:Math.abs(sumCat('sleep',-1)), pen:D.reduce((a,d)=>a+(d&&d.pen||0),0), couch:D.reduce((a,d)=>a+(d?d.log.reduce((x,e)=>x+(e.cp||0),0):0),0)};
-  const sl = D.map(d=>tierVal(d,'sleep')).filter(v=>v!=null).map(v=>SLEEP_HRS[v]||v);
+  const sl = D.map(sleepHrsOf).filter(v=>v!=null);
   o.sleep = sl.length ? sl.reduce((a,b)=>a+b,0)/sl.length : null;
   const st = D.map(d=>tierVal(d,'steps')).filter(v=>v!=null);
   o.steps = st.length ? st.reduce((a,b)=>a+b,0)/st.length : null;
@@ -2903,7 +3342,7 @@ function wtPatterns(){
     ['Fasts 12h+ / week', D=>D.filter(d=>d&&d.log.some(e=>e.id==='fast')).length, v=>r1(v)],
     ['Sweets & fast food / week', D=>D.reduce((a,d)=>a+count(d,'sweets')+count(d,'sugary')+count(d,'junk')+count(d,'order'),0), v=>r1(v)],
     ['Alcohol / week', D=>D.reduce((a,d)=>a+count(d,'alcohol'),0), v=>r1(v)],
-    ['Sleep (avg)', D=>{ const v=D.map(d=>tierVal(d,'sleep')).filter(v=>v!=null).map(v=>SLEEP_HRS[v]||v); return v.length? v.reduce((a,b)=>a+b,0)/v.length : null; }, v=>r1(v)+'h'],
+    ['Sleep (avg)', D=>{ const v=D.map(sleepHrsOf).filter(v=>v!=null); return v.length? v.reduce((a,b)=>a+b,0)/v.length : null; }, v=>r1(v)+'h'],
   ];
   const lab = dir==='gain' ? 'Weeks you gained most' : dir==='maintain' ? 'Steadiest weeks' : 'Weeks you lost most';
   return `<h3>WHAT MOVED WITH YOUR WEIGHT</h3>
@@ -2947,7 +3386,7 @@ function vRecords(){
     + section('rc_titles', 'COSMETICS & TITLES', `${state.titles.length} earned`, titles)
     + `<div class="center small muted" style="margin:6px 0 10px">Ascend · ${VERSION}</div>`;
 }
-const VERSION = 'v23';
+const VERSION = 'v24';
 let prevTab = 'status';
 function vSettings(){
   const earnedTitles = TITLES.filter(t=>state.titles.includes(t.id)), g = state.wtGoal || {};
@@ -2959,12 +3398,17 @@ function vSettings(){
     <h3>AVATAR COSMETIC</h3>
     ${(state.cosmetics||[]).length ? state.cosmetics.map(c=>`<div class="trophy"><b>${esc(CHAPTERS[c-1].cos)}</b>${state.cosmetic===c?'<span class="gold small">EQUIPPED</span>':`<button class="btn sm" data-cos="${c}">EQUIP</button>`}</div>`).join('') + (state.cosmetic?'<button class="btn sm" data-cos="" style="margin-top:8px">REMOVE COSMETIC</button>':'') : '<div class="muted small">Defeat a chapter boss (every 10th) to earn one.</div>'}`;
   const acts = `<div class="xbtns two" style="margin-top:12px"><button class="btn" data-goto="setup">CHOOSE ACTIVITIES</button><button class="btn" data-goto="arrange">ARRANGE LOG</button></div>
-    <div class="tiny muted" style="margin-top:8px">${ACTS.filter(a=>on(a.id)).length} of ${ACTS.length} activities on.</div>`;
+    <div class="tiny muted" style="margin-top:8px">${visActs().filter(a=>on(a.id)).length} of ${visActs().length} activities on.</div>
+    <h3>YOUR OWN ACTIVITIES</h3>
+    ${customList()}
+    <h3>LOG LAYOUT</h3>
+    <button class="btn full sm" id="recentOnly">SHOW ONLY RECENTLY LOGGED: ${state.recentOnly?'ON':'OFF'}</button>
+    <div class="tiny muted" style="margin-top:6px">When on, activities you haven't logged in ${RECENT_DAYS} days fold into a "+ n more" line in each Log section. Newly switched-on activities stay visible for ${RECENT_DAYS} days.</div>`;
   const rot = `<div class="small muted" style="margin:10px 0 4px">What can be your daily focus. The quest goes through these Strength & Mobility exercises in order, never the same as yesterday. Targets come from your rank (${RANKS[rankIdx(state.level)].r}-Rank now).</div>
     ${QUEST_CATS.map(c=>{ const ids = questEligible().filter(id=>qgroup(A[id])===c); if(!ids.length) return '';
       return `<div class="tiny muted" style="margin-top:10px;letter-spacing:.16em;font-weight:700">${QUEST_GROUP_LABEL[c]}</div>` + ids.map(id=>`<label class="chk"><input type="checkbox" data-pool="${id}" ${questPool().includes(id)?'checked':''}><div><b>${esc(A[id].label)}</b><div class="tiny muted">target ${questShow(id, questTarget(id,dayKey()).target)} ${questUnit(id)}</div></div></label>`).join(''); }).join('')}
     <div class="tiny muted" style="margin-top:8px">Changes save automatically and apply from tomorrow's quest.</div>`;
-  const rest = `<div class="small muted" style="margin:10px 0 8px">With the Deep Rest skill (SEN 25) you get one rest day per week (resets every Monday). Declare it on the Quests tab, or let it cover a missed quest automatically.</div>
+  const rest = `<div class="small muted" style="margin:10px 0 8px">With the Deep Rest skill (SEN 25) you get one rest day per week (two with Nirvana, SEN 100; resets every Monday). Declare it on the Quests tab, or let it cover a missed quest automatically.</div>
     <button class="btn full sm" id="autoRest">AUTO-USE REST DAY: ${state.autoRest!==false?'ON':'OFF'}</button>`;
   const weight = `<div class="small muted" style="margin:10px 0 8px">${on('weight')?'Weight tracking is on.':'Weight tracking is off. Turn it on in Choose activities.'} XP rewards weighing in, never the number.</div>
     <h3>UNITS</h3><div class="xbtns two" style="margin-top:0"><button class="btn ${state.wtUnit==='kg'?'on':''}" data-wunit="kg">KG</button><button class="btn ${state.wtUnit==='lb'?'on':''}" data-wunit="lb">LB</button></div>
@@ -2983,14 +3427,23 @@ function vSettings(){
     <textarea id="bk" placeholder="Paste a backup here, then tap Restore" style="margin-top:8px"></textarea>
     <h3>DANGER ZONE</h3>
     <button class="btn red full" id="reset">RESET ALL PROGRESS</button>`;
+  const look = (()=>{ const auto = (()=>{ const a = state.armory; state.armory = null; const t = avatarBuild().top; state.armory = a; return t; })();
+    return `<h3 style="margin-top:10px">WEAPON (ARMORY)</h3>
+    <div class="small muted" style="margin-bottom:8px">Auto follows your top stat. Or lock the weapon of any stat at ${ARMORY_MIN}+. Only changes how your avatar looks.</div>
+    <div class="ctrlrow"><button class="btn sm ${!state.armory?'on':''}" data-arm="">AUTO · ${esc(STATS[auto].name)}</button>${STAT_ORDER.map(k=>`<button class="btn sm ${state.armory===k?'on':''}" data-arm="${k}" ${state.stats[k]>=ARMORY_MIN?'':'disabled'}>${k}${state.stats[k]>=ARMORY_MIN?'':' · '+ARMORY_MIN+'+'}</button>`).join('')}</div>
+    ${state.armory && !armoryOn()?`<div class="tiny bad">${state.armory} fell below ${ARMORY_MIN}, so Auto is used until it's back.</div>`:''}
+    <h3>SOUND EFFECTS</h3>
+    <button class="btn full sm" id="soundTgl">SOUND: ${state.sound?'ON':'OFF'}</button>
+    <div class="tiny muted" style="margin-top:6px">Short sounds for quest clear, level up, rank up and boss fights. Your phone's silent switch may mute them.</div>`; })();
   const about = `<div class="cxp"><b>Ascend ${VERSION}</b> · all data stays on this device.</div>
     <div class="cxp"><b>Add to your home screen</b><br>iPhone (Safari): tap <b>Share</b> → <b>Add to Home Screen</b>.<br>Android (Chrome): tap <b>⋮</b> → <b>Add to Home screen</b> or <b>Install app</b>.</div>
     <div class="cxp"><b>Updates</b><br>New versions download in the background when you open the app online. Close it fully and reopen it to load the newest version. Your progress is kept.</div>`;
   return `<div class="panel" style="padding:14px"><span class="ptitle">SETTINGS</span>
       <button class="btn sm" data-back="1">← BACK</button></div>`
     + section('st_profile', 'PROFILE', esc(state.name||'Player'), profile)
-    + section('st_acts', 'ACTIVITIES', `${ACTS.filter(a=>on(a.id)).length} on`, acts)
+    + section('st_acts', 'ACTIVITIES', `${visActs().filter(a=>on(a.id)).length} on`, acts)
     + section('st_rot', 'DAILY QUEST ROTATION', `${questPool().length} active`, rot)
+    + section('st_look', 'LOOK & SOUND', `${state.armory?state.armory+' weapon':'auto weapon'} · sound ${state.sound?'on':'off'}`, look)
     + section('st_rest', 'REST DAYS', state.autoRest!==false?'auto on':'auto off', rest)
     + section('st_weight', 'WEIGHT', on('weight')?'on':'off', weight)
     + section('st_backup', 'BACKUP & RESET', '', backup)
@@ -3005,6 +3458,9 @@ function questEditRow(q, linkable){
 }
 
 /* ---------- events ---------- */
+document.addEventListener('input', ev=>{
+  if(ev.target && (ev.target.id==='slBed' || ev.target.id==='slWake')){ const p = $('#slPrev'); if(p) p.innerHTML = sleepPreview(sleepHours($('#slBed').value, $('#slWake').value)); }
+});
 document.addEventListener('change', ev=>{
   const c = ev.target; if(!c.dataset) return;
   if(c.dataset.pool){                                   // Daily Quest rotation: saves instantly, applies from tomorrow's quest
@@ -3015,7 +3471,7 @@ document.addEventListener('change', ev=>{
   if(!c.dataset.cat || !c.dataset.en) return;
   const n = [...document.querySelectorAll(`[data-cat="${c.dataset.cat}"]`)].filter(x=>x.checked).length, el = document.querySelector(`[data-cnt="${c.dataset.cat}"]`);
   if(el) el.textContent = `${n} selected`;
-  if(state.setupDone){ state.enabled[c.dataset.en] = c.checked; save(); toast(`Saved · ${A[c.dataset.en].label} ${c.checked?'on':'off'}`); }
+  if(state.setupDone){ state.enabled[c.dataset.en] = c.checked; if(c.checked){ state.enabledAt = state.enabledAt||{}; state.enabledAt[c.dataset.en] = dayKey(); } save(); toast(`Saved · ${A[c.dataset.en].label} ${c.checked?'on':'off'}`); }
 });
 document.addEventListener('click', ev=>{
   const b = ev.target.closest('button'); if(!b) return;
@@ -3029,7 +3485,8 @@ document.addEventListener('click', ev=>{
     if(k==='top' && sc.second===sc.top) sc.second = STAT_ORDER.find(x=>x!==sc.top);
     render(); return; }
   if(ds.back){ tab = prevTab || 'status'; render(); window.scrollTo(0,0); return; }
-  if(ds.goto==='settings' && !['settings','setup','arrange'].includes(tab)) prevTab = tab;
+  if(ds.goto==='settings' && !['settings','setup','arrange','custom'].includes(tab)) prevTab = tab;
+  if(customClick(b, ds)) return;
   if(ds.wt){ const base = wtDraft ?? (wtEntry(day())||{}).kg ?? lastWeight(); if(base==null) return askWeight();
     wtDraft = Math.max(1, fromUnit(Math.round((toUnit(base) + .1*(+ds.wt))*10)/10)); render(); return; }
   if(ds.wtsave){ const v = wtDraft ?? (wtEntry(day())||{}).kg ?? lastWeight(); if(v==null) return askWeight(); return logWeight(v); }
@@ -3048,18 +3505,30 @@ document.addEventListener('click', ev=>{
   if(ds.cos!==undefined){ state.cosmetic = ds.cos==='' ? null : +ds.cos; save(); render(); return; }
   if(ds.add) return logCount(ds.add, parseFloat(ds.n));
   if(ds.num) return askNumber(ds.num);
-  if(ds.tier) return setTier(ds.tier, +ds.i);
+  if(ds.tier){ if(b.closest('#modal')) nextModal(); return setTier(ds.tier, +ds.i); }
+  if(ds.skip){ const d = day(); d.skip = d.skip||{}; d.skip[ds.skip] = true; save(); render(); toast(`${A[ds.skip].label} skipped for today`); return; }
+  if(ds.unskip){ const d = day(); if(d.skip) delete d.skip[ds.unskip]; save(); render(); return; }
+  if(ds.more){ moreOpen[ds.more] = !moreOpen[ds.more]; render(); return; }
   if(ds.pen) return logPen(ds.pen);
   if(ds.once) return logOnce(ds.once);
   if(ds.undo!==undefined) return removeEntry(+ds.undo);
   if(ds.q) return questStep(ds.q, parseFloat(ds.d));
   if(ds.alloc){ if(state.points>0){ const k=ds.alloc; state.points--; state.stats[k]=r2(state.stats[k]+1); trackStat(k, 1); state.alloc[k]=(state.alloc[k]||0)+1; toast(`${k} +1${allocPreview(k)}`); checkUnlocks(); save(); render(); } return; }
   if(ds.title){ state.title=ds.title; save(); render(); return; }
+  if(ds.arm!==undefined){ state.armory = ds.arm || null; save(); render(); toast(state.armory ? `${STATS[state.armory].name} weapon locked` : 'Weapon follows your top stat'); return; }
   if(ds.delq){ b.closest('.qrow').remove(); return; }
   switch(b.id){
     case 'clearPen': return clearPenalty();
 
     case 'rateInfo': return showRateInfo();
+    case 'slEdit': return sleepModal();
+    case 'tdSteps': return stepsModal();
+    case 'tdSkips': skipOpen = !skipOpen; render(); return;
+    case 'soundTgl': state.sound = !state.sound; save(); render(); if(state.sound) sfx('quest'); toast(`Sound ${state.sound?'on':'off'}`); return;
+    case 'recentOnly': state.recentOnly = !state.recentOnly; save(); render(); toast(`Show only recently logged: ${state.recentOnly?'on':'off'}`); return;
+    case 'slSame': return sleepSame();
+    case 'slType': if(b.closest('#modal')) nextModal(); setTimeout(sleepTypeModal, 30); return;
+    case 'slClear': { const d = day(), e = tierEntry(d,'sleep'); if(e) removeEntry(d.log.indexOf(e)); return; }
     case 'wtHide': state.wtHide = !state.wtHide; save(); render(); return;
     case 'saveWtGoal': { const v = parseFloat(($('#wtTarget').value||'').replace(',','.')); state.wtGoal = state.wtGoal || {dir:'lose'};
       state.wtGoal.target = v>0 ? fromUnit(v) : null; state.wtGoal.start = wtAvg(dayKey()) ?? lastWeight(); save(); toast('Goal saved'); render(); return; }
@@ -3175,6 +3644,19 @@ else if(state.upgradedV3){ delete state.upgradedV3; save(); }
 if(state.upgradedV4 && state.setupDone){ delete state.upgradedV4; save();
   notify('<b>Daily Quests expanded.</b><br><br>Your daily focus now rotates through Exercise, Steps, Mind & Wellbeing and Fasting (only what you actually do). Targets never go above the soft cap.<br><br>New: <b>Playing with pets</b> and the <b>Good Company</b> buff.', {title:'SYSTEM UPDATE', ok:'GOT IT'}); }
 else if(state.upgradedV4){ delete state.upgradedV4; save(); }
+if(!state.seenV24 && state.setupDone){ state.seenV24 = true; save();
+  notify(`<div style="text-align:left"><b>Ascend has been updated.</b><br><br>
+  <b>1. TODAY card.</b> The top of the Log now lists your once-a-day items (sleep, weight, steps, fasting, water, journaling and the rest you have on). Tap to log. Not doing one today? Tap <b>✕</b> to skip it: no XP, no penalty, and it's back tomorrow. Skipped items can be brought back from the bottom of the card.<br><br>
+  <b>2. Sleep by bedtime → wake.</b> Enter when you went to bed and woke up (or type the hours). XP now follows a smooth curve instead of tiers. 7–9h is still the best (+50). Old sleep logs don't change.<br><br>
+  <b>3. Your own activities.</b> ⚙ Settings → Activities → <b>+ ADD YOUR OWN</b> (up to 10). Type a name and the app suggests XP that matches the built-in activities, or pick Small, Medium or Large. They stay out of the Daily Quest.<br><br>
+  <b>4. Cardio rebalanced.</b> Counted cardio now earns about the same per minute as timed cardio: Burpees 0.4 XP each (cap 40), Jumping jacks and Mountain climbers 0.07 (cap 30), Jump rope 0.05 per jump (cap 75). Running, cycling and other timed cardio are unchanged.<br><br>
+  <b>5. Path of Wind.</b> <b>Stride</b> also gives +5 XP on your first cardio activity each day. <b>Runner's High</b> also turns on after 45+ minutes of timed cardio. Hunter's Pace is renamed <b>Pathfinder's Pace</b> (same effect).<br><br>
+  <b>6. New top skills at stat 100:</b> Colossus (STR), Tempest (AGI), Unbreakable (VIT), Omniscient (INT) and Nirvana (SEN), plus <b>Paragon</b> with all five at 100. See Codex → Skill Tree.<br><br>
+  <b>7. Optional armory.</b> ⚙ Settings → Look & sound: lock the weapon of any stat at 25+, or leave it on Auto.<br><br>
+  <b>8. Sound effects</b> for quest clear, level up, rank up and boss fights. Off by default: turn them on in ⚙ Settings → Look & sound.<br><br>
+  <b>9. Tidier Log (optional).</b> ⚙ Settings → Activities → <b>Show only recently logged</b> folds activities you haven't used in 14 days into a "+ more" line.<br><br>
+  <b>10. Late-game bosses.</b> After boss #50, boss HP grows 1% per boss instead of 3.5%, so later bosses stay beatable.</div>`, {title:"WHAT'S NEW", ok:'GOT IT'}); }
+else if(!state.seenV24){ state.seenV24 = true; }
 if(!state.seenV23 && state.setupDone){ state.seenV23 = true; save();
   notify(`<b>Ascend has been updated.</b><br><br><b>Iron Lungs buffed.</b> It now turns on after <b>5 days</b> in a row without cigarettes, vapes or cannabis (was 14), and gives <b>+10% to all XP</b> (was +5% exercise XP only). It still ends if you slip.`, {title:"WHAT'S NEW", ok:'GOT IT'}); }
 else if(!state.seenV23){ state.seenV23 = true; }
