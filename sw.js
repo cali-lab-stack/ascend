@@ -1,9 +1,12 @@
 // Offline support. Bump VERSION whenever you change index.html so phones pick up the update.
-const VERSION = 'ascend-v24';
+const VERSION = 'ascend-v25';
+const AVATARS = ['E','D','C','B','A','S','Splus','SS','SSS'].map(r => './avatars/avatar-' + r + '.webp');
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)
+    .then(() => Promise.all(AVATARS.map(a => c.add(a).catch(() => {})))))   // a missing picture must not block the update
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

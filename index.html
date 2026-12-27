@@ -294,6 +294,16 @@ body.shake #view{animation:shake .5s cubic-bezier(.36,.07,.19,.97) both}
 .sb-rate b{display:block;font-size:1.2rem;line-height:1.15;white-space:nowrap}
 .sb-rate small{display:block;font-size:.72rem;color:var(--muted);white-space:nowrap}
 .bar.boss.goldb i{background:linear-gradient(90deg,#c9932b,#ffd166);box-shadow:0 0 10px var(--gold)}
+/* avatar v25: painted rank portraits (Settings > Look & sound > Avatar style) */
+.avp{position:relative;width:237px;height:316px;margin:8px auto 12px}
+.avp::before{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:0 0 26px 3px rgb(var(--avrgb));opacity:.5;animation:avpglow 5s ease-in-out infinite}
+.avp .avclip{position:absolute;inset:0;overflow:hidden;border-radius:12px;background:#090b10}
+.avp img{display:block;width:100%;height:100%;object-fit:cover;transform-origin:50% 90%;animation:avpbreathe 5s ease-in-out infinite;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.avp.dim img{opacity:.62;filter:saturate(.5)}
+.avp.hurt .avclip::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,rgba(255,77,106,.08) 35%,rgba(255,77,106,.42));animation:avpglow 2.4s ease-in-out infinite}
+@keyframes avpbreathe{50%{transform:scale(1.03)}}
+@keyframes avpglow{0%,100%{opacity:.25}50%{opacity:.8}}
+@media (prefers-reduced-motion: reduce){.avp::before,.avp img,.avp.hurt .avclip::after{animation:none!important}}
 /* avatar v13 */
 .avwrap{position:relative}
 .av5{position:relative;width:236px;height:316px;margin:0 auto}
@@ -2459,9 +2469,16 @@ function condition(){
 }
 const topStat = () => avatarBuild().top;   // used by older code paths
 let avMode = 'front';
+/* v25: painted rank portraits (avatars/*.webp). state.avStyle 'classic' = the drawn v13 avatar; anything else = new art.
+   If an image can't load, the drawn avatar is used until the app is reopened. */
+let avImgFailed = false;
+const newArt = () => state.avStyle!=='classic' && !avImgFailed;
+function avatarImgFail(){ if(avImgFailed) return; avImgFailed = true; render(); }
+const portrait = (ri, cls='') => `<div class="avp ${cls}" style="--avrgb:${RANKS[ri].rgb}"><div class="avclip"><img src="avatars/avatar-${RANKS[ri].r.replace('+','plus')}.webp" width="720" height="960" decoding="sync" draggable="false" alt="Your player avatar, ${RANKS[ri].r}-Rank" onerror="avatarImgFail()"></div></div>`;
 function avatarSVG(){
   const ri = rankIdx(state.level), cond = condition(), {top, second} = avatarBuild();
   const hurt = cond.k==='penalty' || cond.k==='weak', dim = cond.k==='idle' || cond.k==='penalty';
+  if(newArt()) return portrait(ri, `${hurt?'hurt':''} ${dim?'dim':''}`);
   let cos = '';
   if(state.cosmetic && avMode==='front'){ const cc = `rgb(${CHAPTERS[state.cosmetic-1].rgb})`, G = `filter="url(#cosGlow)"`;
     const COS = {
@@ -3386,7 +3403,7 @@ function vRecords(){
     + section('rc_titles', 'COSMETICS & TITLES', `${state.titles.length} earned`, titles)
     + `<div class="center small muted" style="margin:6px 0 10px">Ascend · ${VERSION}</div>`;
 }
-const VERSION = 'v24';
+const VERSION = 'v25';
 let prevTab = 'status';
 function vSettings(){
   const earnedTitles = TITLES.filter(t=>state.titles.includes(t.id)), g = state.wtGoal || {};
@@ -3428,8 +3445,12 @@ function vSettings(){
     <h3>DANGER ZONE</h3>
     <button class="btn red full" id="reset">RESET ALL PROGRESS</button>`;
   const look = (()=>{ const auto = (()=>{ const a = state.armory; state.armory = null; const t = avatarBuild().top; state.armory = a; return t; })();
-    return `<h3 style="margin-top:10px">WEAPON (ARMORY)</h3>
-    <div class="small muted" style="margin-bottom:8px">Auto follows your top stat. Or lock the weapon of any stat at ${ARMORY_MIN}+. Only changes how your avatar looks.</div>
+    return `<h3 style="margin-top:10px">AVATAR STYLE</h3>
+    <div class="ctrlrow"><button class="btn sm ${state.avStyle!=='classic'?'on':''}" data-avstyle="new">NEW ART</button><button class="btn sm ${state.avStyle==='classic'?'on':''}" data-avstyle="classic">CLASSIC</button></div>
+    <div class="small muted" style="margin-bottom:8px">New art: one painted portrait per rank. Classic: the drawn avatar with your weapon, effect, cosmetic and swipe to turn.</div>
+    ${avImgFailed && state.avStyle!=='classic'?'<div class="tiny bad">The new art could not load, so Classic is shown for now.</div>':''}
+    <h3>WEAPON (ARMORY)</h3>
+    <div class="small muted" style="margin-bottom:8px">Auto follows your top stat. Or lock the weapon of any stat at ${ARMORY_MIN}+. Only changes how your Classic avatar looks.</div>
     <div class="ctrlrow"><button class="btn sm ${!state.armory?'on':''}" data-arm="">AUTO · ${esc(STATS[auto].name)}</button>${STAT_ORDER.map(k=>`<button class="btn sm ${state.armory===k?'on':''}" data-arm="${k}" ${state.stats[k]>=ARMORY_MIN?'':'disabled'}>${k}${state.stats[k]>=ARMORY_MIN?'':' · '+ARMORY_MIN+'+'}</button>`).join('')}</div>
     ${state.armory && !armoryOn()?`<div class="tiny bad">${state.armory} fell below ${ARMORY_MIN}, so Auto is used until it's back.</div>`:''}
     <h3>SOUND EFFECTS</h3>
@@ -3515,6 +3536,7 @@ document.addEventListener('click', ev=>{
   if(ds.q) return questStep(ds.q, parseFloat(ds.d));
   if(ds.alloc){ if(state.points>0){ const k=ds.alloc; state.points--; state.stats[k]=r2(state.stats[k]+1); trackStat(k, 1); state.alloc[k]=(state.alloc[k]||0)+1; toast(`${k} +1${allocPreview(k)}`); checkUnlocks(); save(); render(); } return; }
   if(ds.title){ state.title=ds.title; save(); render(); return; }
+  if(ds.avstyle){ state.avStyle = ds.avstyle; avImgFailed = false; save(); render(); toast(ds.avstyle==='classic' ? 'Classic avatar on' : 'New avatar art on'); return; }
   if(ds.arm!==undefined){ state.armory = ds.arm || null; save(); render(); toast(state.armory ? `${STATS[state.armory].name} weapon locked` : 'Weapon follows your top stat'); return; }
   if(ds.delq){ b.closest('.qrow').remove(); return; }
   switch(b.id){
@@ -3578,11 +3600,11 @@ function devShowcase(){
   const ch = CHAPTERS[sc.ch], arch = ARCH[sc.boss];
   return `<div class="small muted" style="margin:10px 0 6px">Preview only. Nothing here changes your rank, stats or progress.</div>
     <div class="dlabel">AVATAR</div>
-    <div class="avwrap" id="scStage" style="position:relative">${`<div class="av5">${AV.draw(sc.mode, sc.rank, sc.top, sc.second)}</div>`}<span class="tag" style="position:absolute;top:4px;left:4px">SHOWCASE</span></div>
-    <div class="center small" style="margin:2px 0 6px"><b>${RANKS[sc.rank].r}-Rank</b> · ${esc(STATS[sc.top].name)} weapon · ${esc(STATS[sc.second].name)} effect</div>
+    <div class="avwrap" id="scStage" style="position:relative">${newArt() ? portrait(sc.rank) : `<div class="av5">${AV.draw(sc.mode, sc.rank, sc.top, sc.second)}</div>`}<span class="tag" style="position:absolute;top:4px;left:4px">SHOWCASE</span></div>
+    <div class="center small" style="margin:2px 0 6px"><b>${RANKS[sc.rank].r}-Rank</b> · ${newArt() ? esc(RANKS[sc.rank].name) : `${esc(STATS[sc.top].name)} weapon · ${esc(STATS[sc.second].name)} effect`}</div>
     <div class="tiny muted">RANK</div>${btns('rank', RANKS.map((_,i)=>i), sc.rank, i=>RANKS[i].r)}
-    <div class="tiny muted">TOP STAT (WEAPON)</div>${btns('top', STAT_ORDER, sc.top)}
-    <div class="tiny muted">SECOND STAT (EFFECT)</div>${btns('second', STAT_ORDER, sc.second)}
+    ${newArt() ? '' : `<div class="tiny muted">TOP STAT (WEAPON)</div>${btns('top', STAT_ORDER, sc.top)}
+    <div class="tiny muted">SECOND STAT (EFFECT)</div>${btns('second', STAT_ORDER, sc.second)}`}
     <button class="btn sm" data-sc="reset|1" style="margin-top:6px">BACK TO MY BUILD</button>
     <div class="dlabel" style="margin-top:18px">BOSS GALLERY</div>
     <div class="bosswrap">${bossSVG({arch, rgb:ch.rgb, chapterBoss:false})}</div>
@@ -3591,6 +3613,7 @@ function devShowcase(){
     <div class="xbtns two"><button class="btn" data-sc="ch|-1">‹ CHAPTER</button><button class="btn" data-sc="ch|1">CHAPTER ›</button></div>`;
 }
 function flipAvatar(where='main'){
+  if(newArt()) return;   // portraits have no back view
   const sel = where==='sc' ? '#scStage .av5' : '#avStage .av5';
   const toggle = () => { if(where==='sc') sc.mode = sc.mode==='front'?'back':'front'; else avMode = avMode==='front'?'back':'front'; };
   const box = document.querySelector(sel); if(!box){ toggle(); render(); return; }
