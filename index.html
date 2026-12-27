@@ -298,12 +298,26 @@ body.shake #view{animation:shake .5s cubic-bezier(.36,.07,.19,.97) both}
 .avp{position:relative;width:237px;height:316px;margin:8px auto 12px}
 .avp::before{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:0 0 26px 3px rgb(var(--avrgb));opacity:.5;animation:avpglow 5s ease-in-out infinite}
 .avp .avclip{position:absolute;inset:0;overflow:hidden;border-radius:12px;background:#090b10}
-.avp img{display:block;width:100%;height:100%;object-fit:cover;transform-origin:50% 90%;animation:avpbreathe 5s ease-in-out infinite;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-.avp.dim img{opacity:.62;filter:saturate(.5)}
+.avp img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.avp .avbody{position:absolute;inset:0;width:100%;height:100%;margin:0;transform-origin:50% 90%;animation:avpbreathe 5s ease-in-out infinite}
+.avp .avbody .lay{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.avp .fxb{-webkit-mask:url(avatars/gear/fx-body.webp) 0 0/100% 100% no-repeat;mask:url(avatars/gear/fx-body.webp) 0 0/100% 100% no-repeat}
+.avp .avbody .sp{position:absolute;height:auto;object-fit:contain}
+.avp .g-bob{animation:gbob 4s ease-in-out infinite}
+.avp .g-rise{animation:grise 6s linear infinite}
+.avp .g-spin{animation:xspin 60s linear infinite}
+.avp .g-spinr{animation:xspin 28s linear infinite reverse}
+.avp .g-flut{animation:gflut 7s ease-in-out infinite}
+.avp .g-glow{animation:gglow 4.5s ease-in-out infinite}
+@keyframes gbob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(4deg)}}
+@keyframes grise{0%{transform:translate(0,0) rotate(-14deg);opacity:0}15%{opacity:1}60%{opacity:.9}100%{transform:translate(9px,-150px) rotate(40deg);opacity:0}}
+@keyframes gflut{0%,100%{transform:translate(0,0) rotate(-12deg) scaleX(1)}20%{transform:translate(5px,-7px) rotate(-4deg) scaleX(.6)}40%{transform:translate(9px,-3px) rotate(8deg) scaleX(1)}60%{transform:translate(4px,5px) rotate(4deg) scaleX(.62)}80%{transform:translate(-4px,4px) rotate(-8deg) scaleX(1)}}
+@keyframes gglow{0%,100%{opacity:var(--o)}50%{opacity:calc(var(--o)*.72)}}
+.avp.dim .avbody{opacity:.62;filter:saturate(.5)}
 .avp.hurt .avclip::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,rgba(255,77,106,.08) 35%,rgba(255,77,106,.42));animation:avpglow 2.4s ease-in-out infinite}
 @keyframes avpbreathe{50%{transform:scale(1.03)}}
 @keyframes avpglow{0%,100%{opacity:.25}50%{opacity:.8}}
-@media (prefers-reduced-motion: reduce){.avp::before,.avp img,.avp.hurt .avclip::after{animation:none!important}}
+@media (prefers-reduced-motion: reduce){.avp::before,.avp .avbody,.avp.hurt .avclip::after{animation:none!important}}
 /* avatar v13 */
 .avwrap{position:relative}
 .av5{position:relative;width:236px;height:316px;margin:0 auto}
@@ -2439,7 +2453,7 @@ const svg = (r, top, second, mode='front', vb='0 0 240 340') => { const id='a'+(
 const weaponSVG = (r, top) => { const id='w'+(UID++), R=RK[r], c=`rgb(${R.rgb})`, K={c, ca:a=>`rgba(${R.rgb},${a})`, acc:R.acc||c, id, G:`filter="url(#${id}g)"`}; const W = WEAPON_FN[top](r, K); const [x,y,w,h] = W.box;
   return `<svg viewBox="${x} ${y} ${w} ${h}"><defs>${defs(id, R.rgb, K.acc)}</defs>${W.behind||''}${W.held}</svg>`; };
 
-return { draw: (mode, r, top, second) => { const id='av'+(UID++), R=RK[r]; return `<svg viewBox="-6 -4 252 336" class="avsvg" aria-label="Your player avatar"><defs>${defs(id, R.rgb, R.acc||`rgb(${R.rgb})`)}</defs><g class="avflip">${figure(mode, r, top, second, id)}</g></svg>`; } };
+return { WEAP, FXN, draw: (mode, r, top, second) => { const id='av'+(UID++), R=RK[r]; return `<svg viewBox="-6 -4 252 336" class="avsvg" aria-label="Your player avatar"><defs>${defs(id, R.rgb, R.acc||`rgb(${R.rgb})`)}</defs><g class="avflip">${figure(mode, r, top, second, id)}</g></svg>`; } };
 })();
 /* ---------- avatar ---------- */
 /* Weapon = highest stat, panel effect = second-highest. A new stat only takes over when it leads by 2+ points (no flicker). */
@@ -2474,14 +2488,11 @@ let avMode = 'front';
 let avImgFailed = false;
 const newArt = () => state.avStyle!=='classic' && !avImgFailed;
 function avatarImgFail(){ if(avImgFailed) return; avImgFailed = true; render(); }
-const portrait = (ri, cls='') => `<div class="avp ${cls}" style="--avrgb:${RANKS[ri].rgb}"><div class="avclip"><img src="avatars/avatar-${RANKS[ri].r.replace('+','plus')}.webp" width="720" height="960" decoding="sync" draggable="false" alt="Your player avatar, ${RANKS[ri].r}-Rank" onerror="avatarImgFail()"></div></div>`;
-function avatarSVG(){
-  const ri = rankIdx(state.level), cond = condition(), {top, second} = avatarBuild();
-  const hurt = cond.k==='penalty' || cond.k==='weak', dim = cond.k==='idle' || cond.k==='penalty';
-  if(newArt()) return portrait(ri, `${hurt?'hurt':''} ${dim?'dim':''}`);
-  let cos = '';
-  if(state.cosmetic && avMode==='front'){ const cc = `rgb(${CHAPTERS[state.cosmetic-1].rgb})`, G = `filter="url(#cosGlow)"`;
-    const COS = {
+/* boss cosmetics: one drawing per chapter (1-10), as drawn on the Classic avatar */
+function cosArt(n){
+  if(!n || !CHAPTERS[n-1]) return '';
+  const cc = `rgb(${CHAPTERS[n-1].rgb})`, G = `filter="url(#cosGlow)"`;
+  const COS = {
       1:`<path d="M152 70 L160 82 L152 94 L144 82Z" fill="${cc}" ${G} class="av-beat"/>`,
       2:`<g fill="${cc}" ${G} class="av-beat"><circle cx="70" cy="60" r="2.4"/><circle cx="132" cy="48" r="2"/><circle cx="148" cy="74" r="2.6"/></g>`,
       3:`<path d="M62 120 C74 132 64 146 76 158 C84 168 74 182 82 196 M138 120 C126 132 136 146 124 158 C116 168 126 182 118 196" fill="none" stroke="${cc}" stroke-width="2" ${G}/>`,
@@ -2492,9 +2503,40 @@ function avatarSVG(){
       8:`<path d="M58 104 L50 88 L64 98 L62 82 L72 98 M142 104 L150 88 L136 98 L138 82 L128 98" fill="none" stroke="${cc}" stroke-width="2" ${G}/>`,
       9:`<path d="M48 70 L152 200 M152 70 L48 200" stroke="${cc}" stroke-width="3" opacity=".55" ${G}/>`,
       10:`<g fill="none" stroke="${cc}" stroke-width="2" opacity=".85" ${G}><path d="M62 110 C30 90 14 70 8 40 C30 56 44 64 66 80"/><path d="M138 110 C170 90 186 70 192 40 C170 56 156 64 134 80"/><path d="M60 124 C34 116 18 104 10 84 M140 124 C166 116 182 104 190 84"/></g>`,
-    };
-    cos = `<svg viewBox="-6 -4 252 336" class="avsvg avcos"><defs><filter id="cosGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g transform="translate(120 175) scale(1.15) translate(-100 -135)">${COS[state.cosmetic]||''}</g></svg>`; }
-  return `<div class="av5 ${hurt?'hurt':''} ${dim?'dim':''}">${AV.draw(avMode, ri, top, second)}${cos}</div>`;
+  };
+  return `<defs><filter id="cosGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g transform="translate(120 175) scale(1.15) translate(-100 -135)">${COS[n]||''}</g>`;
+}
+/* v27: painted gear for the portraits. Every layer is a transparent picture in avatars/gear/, lined up with the 3:4 portrait:
+   w-<stat>-<rank> weapon (hands already cut out) · c-<n> boss cosmetic · fx-<name> effect pieces. A missing file just leaves that layer out. */
+const COS_BEHIND = [2,6,7,9,10];
+const gImg = (f, cls, st='') => `<img src="avatars/gear/${f}.webp" class="${cls}" style="${st}" alt="" decoding="sync" draggable="false" onerror="this.remove()">`;
+/* effect of the second stat: more pieces and stronger light with every rank (r = 0-8). x, y, w in a 240 x 320 space */
+function fxLayers(stat, r){
+  const h = i => { const v = Math.sin(i*127.1+11.7)*43758.5453; return v-Math.floor(v); }, o = (a,b) => (a+(b-a)*r/8).toFixed(2);
+  const sp = (f,x,y,w,an,i,dur,op=1) => `<div class="sp" style="left:${(x/2.4).toFixed(1)}%;top:${(y/3.2).toFixed(1)}%;width:${(w/2.4).toFixed(1)}%;opacity:${op}">${gImg(f, an, `display:block;width:100%;height:auto;animation-duration:${dur}s;animation-delay:-${(h(i+50)*dur).toFixed(1)}s`)}</div>`;
+  let back='', front='';
+  if(stat==='STR'){
+    [[14,196,34],[196,150,30],[22,112,26],[204,226,26],[190,70,22],[44,250,20],[8,48,22],[212,28,18],[54,44,15]].slice(0, 3+Math.ceil(r*.75)).forEach(([x,y,w],i)=>{ back += sp('fx-rock'+(i%3+1), x, y, w*(.85+r*.05), 'g-bob', i, 3.6+h(i)*2); });
+    for(let i=0;i<2+r;i++) back += sp('fx-rock'+(i%3+1), i%2?22+h(i)*50:170+h(i)*48, 268+h(i+9)*30, 5+h(i+3)*6, 'g-rise', i+20, 5+h(i+4)*4); }
+  if(stat==='AGI'){ back += gImg('fx-wind1','lay g-glow',`--o:${o(.5,1)}`); front += gImg('fx-wind2','lay g-glow',`--o:${o(.4,.85)};animation-delay:-2s`); }
+  if(stat==='VIT'){ front += gImg('fx-grove','lay g-glow',`--o:${o(.55,1)}`);
+    for(let i=0;i<5+r;i++) back += sp('fx-mote', i%2?14+h(i)*62:164+h(i)*58, 190+h(i+7)*100, 9+h(i+3)*9, 'g-rise', i, 5+h(i+4)*4); }
+  if(stat==='INT'){ const w = 176+r*6; back += sp('fx-glyph', 120-w/2, 112-w/2, w, 'g-spin', 1, 60, o(.5,.95));
+    [[2,196,46],[194,188,44],[8,26,34],[200,20,34]].slice(0, r<2?1:r<5?2:4).forEach(([x,y,q],i)=>{ back += sp('fx-glyph', x, y, q, 'g-spinr', i+3, 18+i*5, .95); }); }
+  if(stat==='SEN'){
+    for(let i=0;i<4+r;i++) back += sp('fx-orb', i%2?6+h(i)*56:176+h(i)*46, 20+h(i+7)*240, 19+h(i+3)*17, 'g-bob', i, 3.4+h(i+4)*3);
+    [[24,96,24],[190,128,22],[40,196,18],[196,40,20],[14,36,18],[204,214,18]].slice(0, 1+Math.ceil(r*.6)).forEach(([x,y,w],i)=>{ back += sp('fx-moth', x-4, y, w*1.5, 'g-flut', i+30, 5+i*.7); }); }
+  return {back: back?`<div class="lay fxb">${back}</div>`:'', front};
+}
+function portrait(ri, top, second, cosN, cls=''){
+  const f = RANKS[ri].r.replace('+','plus'), fx = fxLayers(second, ri), cos = cosN>=1 && cosN<=10 ? gImg('c-'+cosN, 'lay') : '', beh = COS_BEHIND.includes(cosN);
+  return `<div class="avp ${cls}" style="--avrgb:${RANKS[ri].rgb}"><div class="avclip"><div class="avbody av5"><img src="avatars/avatar-${f}.webp" width="720" height="960" decoding="sync" draggable="false" alt="Your player avatar, ${RANKS[ri].r}-Rank" onerror="avatarImgFail()">${fx.back}${beh?cos:''}${beh?'':cos}${gImg(`w-${top}-${f}`, 'lay')}${fx.front}</div></div></div>`;
+}
+const classicAv = (mode, ri, top, second, cosN, cls='') => `<div class="av5 ${cls}">${AV.draw(mode, ri, top, second)}${cosN && mode==='front' ? `<svg viewBox="-6 -4 252 336" class="avsvg avcos">${cosArt(cosN)}</svg>` : ''}</div>`;
+function avatarSVG(){
+  const ri = rankIdx(state.level), cond = condition(), {top, second} = avatarBuild();
+  const hurt = cond.k==='penalty' || cond.k==='weak', dim = cond.k==='idle' || cond.k==='penalty', cls = `${hurt?'hurt':''} ${dim?'dim':''}`;
+  return newArt() ? portrait(ri, top, second, state.cosmetic, cls) : classicAv(avMode, ri, top, second, state.cosmetic, cls);
 }
 /* ---------- v24: custom activities ----------
    Up to 10 of the player's own activities. The guide below holds recommended XP that matches the built-in tables.
@@ -3403,7 +3445,7 @@ function vRecords(){
     + section('rc_titles', 'COSMETICS & TITLES', `${state.titles.length} earned`, titles)
     + `<div class="center small muted" style="margin:6px 0 10px">Ascend · ${VERSION}</div>`;
 }
-const VERSION = 'v25';
+const VERSION = 'v27';
 let prevTab = 'status';
 function vSettings(){
   const earnedTitles = TITLES.filter(t=>state.titles.includes(t.id)), g = state.wtGoal || {};
@@ -3447,10 +3489,10 @@ function vSettings(){
   const look = (()=>{ const auto = (()=>{ const a = state.armory; state.armory = null; const t = avatarBuild().top; state.armory = a; return t; })();
     return `<h3 style="margin-top:10px">AVATAR STYLE</h3>
     <div class="ctrlrow"><button class="btn sm ${state.avStyle!=='classic'?'on':''}" data-avstyle="new">NEW ART</button><button class="btn sm ${state.avStyle==='classic'?'on':''}" data-avstyle="classic">CLASSIC</button></div>
-    <div class="small muted" style="margin-bottom:8px">New art: one painted portrait per rank. Classic: the drawn avatar with your weapon, effect, cosmetic and swipe to turn.</div>
+    <div class="small muted" style="margin-bottom:8px">New art: a painted portrait per rank. Classic: the drawn avatar, with swipe to turn. Both show your weapon, effect and boss cosmetic.</div>
     ${avImgFailed && state.avStyle!=='classic'?'<div class="tiny bad">The new art could not load, so Classic is shown for now.</div>':''}
     <h3>WEAPON (ARMORY)</h3>
-    <div class="small muted" style="margin-bottom:8px">Auto follows your top stat. Or lock the weapon of any stat at ${ARMORY_MIN}+. Only changes how your Classic avatar looks.</div>
+    <div class="small muted" style="margin-bottom:8px">Auto follows your top stat. Or lock the weapon of any stat at ${ARMORY_MIN}+. Only changes how your avatar looks.</div>
     <div class="ctrlrow"><button class="btn sm ${!state.armory?'on':''}" data-arm="">AUTO · ${esc(STATS[auto].name)}</button>${STAT_ORDER.map(k=>`<button class="btn sm ${state.armory===k?'on':''}" data-arm="${k}" ${state.stats[k]>=ARMORY_MIN?'':'disabled'}>${k}${state.stats[k]>=ARMORY_MIN?'':' · '+ARMORY_MIN+'+'}</button>`).join('')}</div>
     ${state.armory && !armoryOn()?`<div class="tiny bad">${state.armory} fell below ${ARMORY_MIN}, so Auto is used until it's back.</div>`:''}
     <h3>SOUND EFFECTS</h3>
@@ -3499,7 +3541,7 @@ document.addEventListener('click', ev=>{
   const ds = b.dataset;
   if(ds.tab){ tab=ds.tab; render(); window.scrollTo(0,0); return; }
   if(ds.sc){ const [k,v] = ds.sc.split('|');
-    if(k==='rank') sc.rank = +v; else if(k==='top' || k==='second') sc[k] = v;
+    if(k==='rank' || k==='cos') sc[k] = +v; else if(k==='top' || k==='second') sc[k] = v;
     else if(k==='boss') sc.boss = (sc.boss + (+v) + ARCH.length) % ARCH.length;
     else if(k==='ch') sc.ch = (sc.ch + (+v) + CHAPTERS.length) % CHAPTERS.length;
     else if(k==='reset'){ sc.rank = null; sc.mode = 'front'; }
@@ -3591,20 +3633,21 @@ document.addEventListener('click', ev=>{
   }
 });
 /* ---------- Developer: avatar showcase + boss gallery (preview only — never changes progress) ---------- */
-const sc = {rank:null, top:null, second:null, mode:'front', boss:0, ch:0};
+const sc = {rank:null, top:null, second:null, cos:0, mode:'front', boss:0, ch:0};
 function devShowcase(){
   const b0 = avatarBuild();
-  if(sc.rank===null){ sc.rank = rankIdx(state.level); sc.top = b0.top; sc.second = b0.second; }
+  if(sc.rank===null){ sc.rank = rankIdx(state.level); sc.top = b0.top; sc.second = b0.second; sc.cos = state.cosmetic||0; }
   if(sc.second===sc.top) sc.second = STAT_ORDER.find(k=>k!==sc.top);
   const btns = (key, list, cur, lab=v=>v) => `<div class="ctrlrow">${list.map(v=>`<button class="btn sm ${v===cur?'on':''}" data-sc="${key}|${v}" ${key==='second'&&v===sc.top?'disabled':''}>${lab(v)}</button>`).join('')}</div>`;
   const ch = CHAPTERS[sc.ch], arch = ARCH[sc.boss];
   return `<div class="small muted" style="margin:10px 0 6px">Preview only. Nothing here changes your rank, stats or progress.</div>
     <div class="dlabel">AVATAR</div>
-    <div class="avwrap" id="scStage" style="position:relative">${newArt() ? portrait(sc.rank) : `<div class="av5">${AV.draw(sc.mode, sc.rank, sc.top, sc.second)}</div>`}<span class="tag" style="position:absolute;top:4px;left:4px">SHOWCASE</span></div>
-    <div class="center small" style="margin:2px 0 6px"><b>${RANKS[sc.rank].r}-Rank</b> · ${newArt() ? esc(RANKS[sc.rank].name) : `${esc(STATS[sc.top].name)} weapon · ${esc(STATS[sc.second].name)} effect`}</div>
+    <div class="avwrap" id="scStage" style="position:relative">${newArt() ? portrait(sc.rank, sc.top, sc.second, sc.cos) : classicAv(sc.mode, sc.rank, sc.top, sc.second, sc.cos)}<span class="tag" style="position:absolute;top:4px;left:4px">SHOWCASE</span></div>
+    <div class="center small" style="margin:2px 0 6px"><b>${RANKS[sc.rank].r}-Rank</b> · ${esc(AV.WEAP[sc.top])} · ${esc(AV.FXN[sc.second])}${sc.cos?` · ${esc(CHAPTERS[sc.cos-1].cos)}`:''}</div>
     <div class="tiny muted">RANK</div>${btns('rank', RANKS.map((_,i)=>i), sc.rank, i=>RANKS[i].r)}
-    ${newArt() ? '' : `<div class="tiny muted">TOP STAT (WEAPON)</div>${btns('top', STAT_ORDER, sc.top)}
-    <div class="tiny muted">SECOND STAT (EFFECT)</div>${btns('second', STAT_ORDER, sc.second)}`}
+    <div class="tiny muted">WEAPON (TOP STAT)</div>${btns('top', STAT_ORDER, sc.top, k=>`${k} · ${esc(AV.WEAP[k])}`)}
+    <div class="tiny muted">EFFECT (SECOND STAT)</div>${btns('second', STAT_ORDER, sc.second, k=>`${k} · ${esc(AV.FXN[k])}`)}
+    <div class="tiny muted">BOSS COSMETIC</div>${btns('cos', [0, ...CHAPTERS.map((_,i)=>i+1)], sc.cos, n=>n?esc(CHAPTERS[n-1].cos):'None')}
     <button class="btn sm" data-sc="reset|1" style="margin-top:6px">BACK TO MY BUILD</button>
     <div class="dlabel" style="margin-top:18px">BOSS GALLERY</div>
     <div class="bosswrap">${bossSVG({arch, rgb:ch.rgb, chapterBoss:false})}</div>

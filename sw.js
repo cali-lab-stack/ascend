@@ -1,11 +1,14 @@
 // Offline support. Bump VERSION whenever you change index.html so phones pick up the update.
-const VERSION = 'ascend-v25';
+const VERSION = 'ascend-v27';
 const AVATARS = ['E','D','C','B','A','S','Splus','SS','SSS'].map(r => './avatars/avatar-' + r + '.webp');
+const GEAR = ['STR','AGI','VIT','INT','SEN'].flatMap(k => ['E','D','C','B','A','S','Splus','SS','SSS'].map(r => 'w-' + k + '-' + r))
+  .concat([1,2,3,4,5,6,7,8,9,10].map(n => 'c-' + n), ['body','rock1','rock2','rock3','wind1','wind2','grove','mote','glyph','moth','orb'].map(n => 'fx-' + n))
+  .map(n => './avatars/gear/' + n + '.webp');
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)
-    .then(() => Promise.all(AVATARS.map(a => c.add(a).catch(() => {})))))   // a missing picture must not block the update
+    .then(() => Promise.all(AVATARS.concat(GEAR).map(a => c.add(a).catch(() => {})))))   // a missing picture must not block the update
     .then(() => self.skipWaiting()));
 });
 
